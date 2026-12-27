@@ -20,6 +20,18 @@ for required in \
   [[ -e $required ]] || { echo "::error::Missing required frogger project path: $required"; exit 1; }
 done
 
+# Test suites and unused Google devices are not part of the frogger product,
+# but Soong still parses their Android.bp files and fails on defaults that were
+# deliberately not synced.
+for path in \
+  test \
+  tools/loganalysis \
+  tools/tradefederation \
+  device/google \
+  packages/modules/DeviceLock/tests; do
+  if [[ -e $path ]]; then rm -rf "$path"; fi
+done
+
 echo "=== Apply mer-hybris hybris-23.2 patches ==="
 bash hybris-patches/apply-patches.sh
 
