@@ -59,11 +59,14 @@ run_m() {
           ( set -x
             TARGET_PRODUCT=lineage_frogger TARGET_RELEASE="$rel" \
               TARGET_BUILD_VARIANT=userdebug \
-              bash build/soong/soong_ui.bash --dumpvar-mode TARGET_PRODUCT
-          ) 2>&1 | tail -120 || true
+              bash -x build/soong/soong_ui.bash --dumpvar-mode TARGET_PRODUCT
+          ) 2>&1 | tail -200 || true
         done
+        echo "--- prebuilt go ---"
+        prebuilts/go/linux-x86/bin/go version 2>&1 || true
+        ls -l prebuilts/go/linux-x86/bin/go prebuilts/build-tools/linux-x86/bin 2>&1 | head -10
         echo "--- soong logs ---"
-        ls -l out/soong.log out/error.log 2>&1 || true
+        ls -l out/soong.log out/error.log out/soong_ui 2>&1 || true
         tail -80 out/soong.log 2>/dev/null || true
         ls -l device/nothing/frogger/AndroidProducts.mk \
               device/nothing/frogger/lineage_frogger.mk \
