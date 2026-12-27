@@ -37,7 +37,8 @@ done
 
 # Drop every test tree. Soong parses tests even though the frogger product
 # never builds them, and several depend on CTS/MTS defaults we do not sync.
-find . -path ./.repo -prune -o -type d \( -name test -o -name tests \) \
+find . -path ./.repo -prune -o -path ./build/blueprint -prune \
+  -o -type d \( -name test -o -name tests \) \
   -prune -exec rm -rf {} + 2>/dev/null || true
 
 # Catch any remaining blueprint that still references an excluded suite.
