@@ -28,9 +28,16 @@ for path in \
   tools/loganalysis \
   tools/tradefederation \
   device/google \
-  packages/modules/DeviceLock/tests; do
+  packages/modules/DeviceLock/tests \
+  art/test \
+  frameworks/base/libs/WindowManager/Shell/tests; do
   if [[ -e $path ]]; then rm -rf "$path"; fi
 done
+
+# Drop any remaining test blueprint that needs the excluded suite harness.
+while IFS= read -r bp; do
+  rm -rf "$(dirname "$bp")"
+done < <(grep -rl --include=Android.bp --exclude-dir=.repo 'csuite_test' . 2>/dev/null || true)
 
 echo "=== Apply mer-hybris hybris-23.2 patches ==="
 bash hybris-patches/apply-patches.sh
