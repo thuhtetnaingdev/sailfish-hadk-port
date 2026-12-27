@@ -44,7 +44,23 @@ run_m() {
       cd "$1"
       set +u
       source build/envsetup.sh >/dev/null
-      lunch lineage_frogger trunk_staging userdebug
+      selected=
+      for rel in trunk_staging bp4a; do
+        echo "Trying lunch lineage_frogger $rel userdebug"
+        if lunch lineage_frogger "$rel" userdebug; then selected=$rel; break; fi
+      done
+      if [[ -z $selected ]]; then
+        echo "::error::Could not select the lineage_frogger product"
+        TARGET_PRODUCT=lineage_frogger TARGET_RELEASE=trunk_staging \
+          TARGET_BUILD_VARIANT=userdebug \
+          build/soong/soong_ui.bash --dumpvar-mode TARGET_DEVICE 2>&1 || true
+        ls -l device/nothing/frogger/AndroidProducts.mk \
+              device/nothing/frogger/lineage_frogger.mk \
+              vendor/nothing/frogger/frogger-vendor.mk \
+              hardware/qcom-caf/common/common.mk 2>&1 || true
+        exit 1
+      fi
+      echo "Selected lineage_frogger $selected userdebug"
       m -j"$3" $2
     ' _ "$SRC" "$targets" "${BUILD_JOBS:-4}" 2>&1 | tee -a /build/evidence/hybris-hal.log
 }

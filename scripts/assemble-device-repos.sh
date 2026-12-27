@@ -23,6 +23,9 @@ echo "=== droid-hal-device ==="
 mkdir -p "$SRC/rpm"
 cp "$HERE/rpm/droid-hal-$DEVICE.spec" "$SRC/rpm/"
 clone https://github.com/mer-hybris/droid-hal-device "$SRC/rpm/dhd"
+if [[ ! -x $SRC/hybris/mer-kernel-check/mer_verify_kernel_config ]]; then
+  clone https://github.com/mer-hybris/mer-kernel-check "$SRC/hybris/mer-kernel-check"
+fi
 
 echo "=== droid-configs ==="
 mkdir -p "$SRC/hybris/droid-configs"
