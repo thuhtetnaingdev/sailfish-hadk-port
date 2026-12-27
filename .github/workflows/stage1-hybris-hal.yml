@@ -133,4 +133,4 @@ jobs:
 
       - name: Delete previous stage state
         if: success() && steps.build.outputs.result == 'done' && inputs.state_tag != ''
-        run: gh release delete "$STATE_TAG" --cleanup-tag -y
+        run: gh release delete "$STATE_TAG" --cleanup-tag --yes

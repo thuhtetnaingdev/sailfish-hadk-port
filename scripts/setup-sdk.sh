@@ -39,7 +39,8 @@ EOF
   sudo ssu dr adaptation0 || true
   sudo zypper --non-interactive mr -d adaptation0 || true
   sudo zypper --non-interactive ref
-  sudo zypper --non-interactive in android-tools-hadk kmod createrepo_c zip lvm2 atruncate pigz
+  sudo zypper --non-interactive in android-tools-hadk kmod createrepo_c zip
+  sudo zypper --non-interactive in lvm2 pigz atruncate || true
   sdk-assistant tooling create -y SailfishOS-${SFOS_RELEASE} \"\$HOME/sdk-dl/tooling.tar.7z\"
   sdk-assistant target create -y --tooling SailfishOS-${SFOS_RELEASE} ${VENDOR}-${DEVICE}-${PORT_ARCH} \"\$HOME/sdk-dl/target.tar.7z\"
 "

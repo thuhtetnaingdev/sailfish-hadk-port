@@ -27,6 +27,19 @@ clone https://github.com/mer-hybris/droid-hal-device "$SRC/rpm/dhd"
 echo "=== droid-configs ==="
 mkdir -p "$SRC/hybris/droid-configs"
 cp -a "$HERE/hybris/droid-configs/." "$SRC/hybris/droid-configs/"
+
+# Keep the spec in step with what Stage 1 actually produced, so a missing
+# optional boot image does not abort the whole package build.
+for pair in "hybris-init_boot.img:enable_init_boot_update:init_boot" \
+            "vendor_boot.img:enable_vendor_boot_update:vendor_boot"; do
+  IFS=: read -r image macro pkg <<< "$pair"
+  if [[ ! -f $P/$image ]]; then
+    echo "::warning::Stage 1 did not produce $image; disabling $pkg"
+    sed -i "s/^%define $macro 1/%define $macro 0/" "$SRC/rpm/droid-hal-$DEVICE.spec"
+    sed -i "/Requires: droid-hal-$DEVICE-$pkg$/d" \
+      "$SRC/hybris/droid-configs/patterns/patterns-sailfish-device-adaptation-$DEVICE.inc"
+  fi
+done
 clone https://github.com/mer-hybris/droid-hal-configs \
   "$SRC/hybris/droid-configs/droid-configs-device"
 
