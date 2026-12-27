@@ -44,7 +44,7 @@ run_m() {
       cd "$1"
       set +u
       source build/envsetup.sh >/dev/null
-      lunch lineage_frogger-userdebug
+      lunch lineage_frogger trunk_staging userdebug
       m -j"$3" $2
     ' _ "$SRC" "$targets" "${BUILD_JOBS:-4}" 2>&1 | tee -a /build/evidence/hybris-hal.log
 }

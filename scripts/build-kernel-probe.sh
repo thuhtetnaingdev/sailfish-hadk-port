@@ -31,7 +31,7 @@ timeout -s INT -k 10m "${minutes}m" \
     cd "$1"
     set +u
     source build/envsetup.sh >/dev/null
-    lunch lineage_frogger-userdebug
+    lunch lineage_frogger trunk_staging userdebug
     {
       echo "DEVICE=$DEVICE"
       echo "TARGET_PRODUCT=$TARGET_PRODUCT"

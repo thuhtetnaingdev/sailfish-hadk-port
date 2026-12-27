@@ -20,7 +20,8 @@ repo init -u https://github.com/mer-hybris/android.git -b "$HADK_BRANCH" \
 args=(-c --no-tags --no-clone-bundle --optimized-fetch --force-sync -j"${SYNC_JOBS:-8}")
 if [[ -f $pinned && ${USE_PINNED_MANIFEST:-0} == 1 ]]; then
   rm -rf .repo/local_manifests
-  args+=(-m "$pinned")
+  cp "$pinned" .repo/manifests/pinned.xml
+  args+=(-m pinned.xml)
 else
   mkdir -p .repo/local_manifests
   cp "$GITHUB_WORKSPACE/port-repo/local_manifests/frogger.xml" .repo/local_manifests/frogger.xml
