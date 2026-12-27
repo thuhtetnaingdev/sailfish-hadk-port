@@ -1,0 +1,99 @@
+#!/usr/bin/env python3
+"""Drop Soong modules that reference CTS/MTS defaults we do not sync.
+
+Deleting the whole project directory is too blunt: external/skia keeps its
+graphics code and test modules in one Android.bp, so removing that file breaks
+the HAL build. Remove only the top-level module blocks that reference a missing
+suite default, and keep everything else.
+"""
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+TOKENS = ("csuite_test", "cts_defaults", "mts_defaults", "tradefed_defaults")
+
+
+def top_level_blocks(text: str):
+    """Yield (start, end) for each top-level `type { ... }` block."""
+    i = 0
+    n = len(text)
+    depth = 0
+    start = None
+    while i < n:
+        c = text[i]
+        if c == "/" and i + 1 < n and text[i + 1] == "/":
+            j = text.find("\n", i)
+            i = n if j < 0 else j + 1
+            continue
+        if c == "/" and i + 1 < n and text[i + 1] == "*":
+            j = text.find("*/", i + 2)
+            i = n if j < 0 else j + 2
+            continue
+        if c == '"':
+            i += 1
+            while i < n:
+                if text[i] == "\\":
+                    i += 2
+                    continue
+                if text[i] == '"':
+                    i += 1
+                    break
+                i += 1
+            continue
+        if c == "{":
+            if depth == 0:
+                start = text.rfind("\n", 0, i) + 1
+            depth += 1
+        elif c == "}":
+            depth -= 1
+            if depth == 0 and start is not None:
+                yield start, i + 1
+                start = None
+        i += 1
+
+
+def prune(path: Path) -> bool:
+    text = path.read_text(encoding="utf-8", errors="surrogateescape")
+    if not any(t in text for t in TOKENS):
+        return False
+    drop = []
+    for start, end in top_level_blocks(text):
+        block = text[start:end]
+        if not any(t in block for t in TOKENS):
+            continue
+        if any(f'name: "{t}"' in block for t in TOKENS):
+            # Keep a definition of the default itself.
+            continue
+        drop.append((start, end))
+    if not drop:
+        return False
+    out = []
+    last = 0
+    for start, end in drop:
+        out.append(text[last:start])
+        nl = text.find("\n", end)
+        last = len(text) if nl < 0 else nl + 1
+    out.append(text[last:])
+    new = "".join(out)
+    if new == text:
+        return False
+    path.write_text(new, encoding="utf-8", errors="surrogateescape")
+    print(f"pruned {len(drop)} test module(s) from {path}")
+    return True
+
+
+def main() -> int:
+    root = Path(sys.argv[1] if len(sys.argv) > 1 else ".")
+    changed = 0
+    for bp in root.rglob("Android.bp"):
+        if ".repo" in bp.parts or "out" in bp.parts:
+            continue
+        if prune(bp):
+            changed += 1
+    print(f"pruned test modules in {changed} Android.bp file(s)")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
