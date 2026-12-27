@@ -1,0 +1,78 @@
+name: Frogger HADK probe
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: frogger-hadk-probe
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    name: Sync and build stock frogger kernel
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    env:
+      SRC: /build/src
+      HADK_BRANCH: hybris-23.2
+      DEVICE: frogger
+      VENDOR: nothing
+      PORT_ARCH: aarch64
+      SWAP_GB: "20"
+      ZRAM_GB: "8"
+      BUILD_JOBS: "4"
+      JOB_BUDGET_MIN: "350"
+      PACK_RESERVE_MIN: "45"
+      PRUNE_REPO: "0"
+      NORMALIZE_MTIMES: "0"
+    steps:
+      - name: Start clock
+        run: echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
+
+      - name: Optimize build disk space
+        uses: TukangHantam/optimize-build-space@29904b49cbb9cb2dcf15650a98666cee90fca72d
+        with:
+          remove-dotnet: 'true'
+          remove-haskell: 'true'
+          remove-codeql: 'true'
+          remove-android: 'true'
+          remove-cached-tools: 'false'
+          remove-docker-images: 'true'
+          remove-large-packages: 'true'
+          show-disk-space: 'true'
+
+      - name: Check out port repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          path: port-repo
+
+      - name: Install build dependencies
+        run: bash "$GITHUB_WORKSPACE/port-repo/scripts/install-deps.sh"
+
+      - name: Prepare compressed build volume
+        run: bash "$GITHUB_WORKSPACE/port-repo/scripts/prepare-disk.sh"
+
+      - name: Sync HADK and frogger sources
+        run: bash "$GITHUB_WORKSPACE/port-repo/scripts/sync-source.sh"
+
+      - name: Apply patches and collect device evidence
+        run: bash "$GITHUB_WORKSPACE/port-repo/scripts/prepare-source.sh"
+
+      - name: Build stock frogger kernel
+        run: bash "$GITHUB_WORKSPACE/port-repo/scripts/build-kernel-probe.sh"
+
+      - name: Run Mer kernel config check
+        if: always()
+        run: bash "$GITHUB_WORKSPACE/port-repo/scripts/kernel-check.sh"
+
+      - name: Upload probe evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: frogger-hadk-probe-${{ github.run_number }}-${{ github.run_attempt }}
+          path: /build/evidence/**
+          if-no-files-found: warn
+          retention-days: 14

@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# Apply HADK and frogger patches, then collect device-specific evidence.
+set -euo pipefail
+: "${SRC:?}"
+
+cd "$SRC"
+mkdir -p /build/evidence/device
+
+echo "=== Apply mer-hybris hybris-23.2 patches ==="
+bash hybris-patches/apply-patches.sh
+
+echo "=== Apply verified frogger build fixes ==="
+bash "$GITHUB_WORKSPACE/port-repo/apply-frogger-patches.sh" "$SRC"
+
+echo "=== Align libhybris composer3 NDK dependency with this Android tree ==="
+comp3_ver=$(grep -RhoE 'android\.hardware\.graphics\.composer3-V[0-9]+-ndk' \
+  hardware/interfaces/graphics/composer 2>/dev/null | sort -Vu | tail -1 || true)
+if [[ -n $comp3_ver && -f external/libhybris/compat/hwc2/Android.mk ]]; then
+  echo "Using $comp3_ver"
+  sed -i "s/android\.hardware\.graphics\.composer3-V[0-9]\+-ndk/${comp3_ver}/g" \
+    external/libhybris/compat/hwc2/Android.mk
+else
+  echo "::warning::Could not identify a composer3 NDK version; leaving libhybris unchanged"
+fi
+
+cp device/nothing/frogger/BoardConfig.mk /build/evidence/device/BoardConfig.mk
+cp device/nothing/frogger/device.mk /build/evidence/device/device.mk
+cp device/nothing/frogger/lineage_frogger.mk /build/evidence/device/lineage_frogger.mk
+cp device/nothing/frogger/init/fstab.default /build/evidence/device/fstab.default
+cp hybris/hybris-boot/fixup-mountpoints /build/evidence/device/fixup-mountpoints
+
+if ! grep -q '"frogger"' hybris/hybris-boot/fixup-mountpoints; then
+  cat > /build/evidence/mountpoints-needed.txt <<'EOF'
+No verified frogger partition map exists in hybris-boot/fixup-mountpoints.
+Collect this on the booted phone with ADB enabled:
+  adb shell ls -l /dev/block/platform/*/by-name/
+If permission is denied on a userdebug build, run adb root and repeat.
+Do not flash or wipe the device to collect this evidence.
+EOF
+  echo "::warning::frogger mountpoint data is missing; hybris-boot must wait for real device evidence"
+fi
+
+if [[ ${PRUNE_REPO:-0} == 1 ]]; then
+  rm -rf .repo/project-objects .repo/projects
+fi
+
+if [[ ${NORMALIZE_MTIMES:-0} == 1 ]]; then
+  find "$SRC" -mindepth 1 \( -path "$SRC/.repo" -o -path "$SRC/out" \) -prune -o -print0 \
+    | xargs -0 -n 4000 -P "$(nproc)" touch -h -c -d @946684800
+fi
+
+df -h /build | tee /build/evidence/disk-after-patches.txt

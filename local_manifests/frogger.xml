@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Nothing Phone (4a) frogger on mer-hybris hybris-23.2 (Android 16).
+  Device projects come from justjoshin78/frogger-lineage at the verified
+  frogger-23.2 revisions. All revisions are pinned for reproducible CI.
+-->
+<manifest>
+  <remote name="frogger" fetch="https://github.com/justjoshin78/" />
+  <remote name="froggerspace" fetch="https://github.com/FroggerSpace/" />
+
+  <!-- Remove large projects that are not needed for the HADK HAL build. -->
+  <remove-project name="platform/cts" optional="true" />
+  <remove-project name="platform/prebuilts/android-emulator" optional="true" />
+  <remove-project name="platform/prebuilts/qemu-kernel" optional="true" />
+  <remove-project name="LineageOS/android_external_chromium-webview_patches" optional="true" />
+  <remove-project name="LineageOS/android_external_chromium-webview_prebuilt_arm" optional="true" />
+  <remove-project name="LineageOS/android_external_chromium-webview_prebuilt_arm64" optional="true" />
+  <remove-project name="LineageOS/android_external_chromium-webview_prebuilt_x86" optional="true" />
+  <remove-project name="LineageOS/android_external_chromium-webview_prebuilt_x86_64" optional="true" />
+  <remove-project name="device/google/cuttlefish" optional="true" />
+  <remove-project name="device/google/cuttlefish_prebuilts" optional="true" />
+  <remove-project name="device/google/cuttlefish_vmm" optional="true" />
+  <remove-project name="device/google/vrservices" optional="true" />
+  <remove-project name="platform/prebuilts/abi-dumps/ndk" optional="true" />
+  <remove-project name="platform/prebuilts/abi-dumps/platform" optional="true" />
+  <remove-project name="platform/prebuilts/abi-dumps/vndk" optional="true" />
+  <remove-project name="platform/prebuilts/asuite" optional="true" />
+  <remove-project name="platform/prebuilts/bundletool" optional="true" />
+  <remove-project name="platform/prebuilts/remoteexecution-client" optional="true" />
+  <remove-project name="platform/external/deqp" optional="true" />
+  <remove-project name="platform/external/deqp-deps" optional="true" />
+  <remove-project name="platform/external/noto-fonts" optional="true" />
+  <remove-project name="platform/external/chromium-trace" optional="true" />
+  <remove-project name="platform/external/arm-neon-tests" optional="true" />
+  <remove-project name="platform/external/autotest" optional="true" />
+  <remove-project name="platform/test/vts" optional="true" />
+  <remove-project name="platform/test/mts" optional="true" />
+  <remove-project name="platform/test/dcts" optional="true" />
+  <remove-project name="platform/test/sts" optional="true" />
+  <remove-project name="platform/test/catbox" optional="true" />
+
+  <!-- Android compatibility layers required by hybris-hal. -->
+  <project path="external/libhybris"
+           name="sailfishos-mirror/libhybris"
+           remote="github"
+           revision="7079712a42ea2754adf747e70c6cc75764c8596e" />
+
+  <!-- LineageOS projects carrying verified frogger changes. -->
+  <remove-project name="LineageOS/android_frameworks_av" />
+  <project path="frameworks/av" name="android_frameworks_av" remote="frogger"
+           revision="a9642e01637a158f75cf1c118454bc95e3c1074b" groups="pdk,sysui-studio" />
+  <remove-project name="LineageOS/android_frameworks_base" />
+  <project path="frameworks/base" name="android_frameworks_base" remote="frogger"
+           revision="977dd35d454bc33af1b696d4cebe7963cb7289e5" groups="pdk-cw-fs,pdk-fs,sysui-studio" />
+  <remove-project name="LineageOS/android_packages_apps_Settings" />
+  <project path="packages/apps/Settings" name="android_packages_apps_Settings" remote="frogger"
+           revision="a467e8d2bb731c28d72813884405cfb13750035a" groups="pdk-cw-tvc,pdk-fs,sysui-studio" />
+  <remove-project name="LineageOS/android_packages_apps_Glimpse" />
+  <project path="packages/apps/Glimpse" name="android_packages_apps_Glimpse" remote="frogger"
+           revision="11b8778d3b75345ed259b09dd0c70f1bc3337aef" />
+
+  <!-- Device, kernel, hardware and vendor trees. -->
+  <project path="device/nothing/frogger" name="android_device_nothing_frogger" remote="frogger"
+           revision="c60e18d497cff0f436cb9d1b1a4d7a7676b719df" />
+  <project path="kernel/nothing/sm7635" name="android_kernel_nothing_sm7635" remote="frogger"
+           revision="6373a2ec7ee9ca4520499782079c04af215c8249" />
+  <project path="kernel/nothing/sm7635-modules" name="android_kernel_nothing_sm7635-modules" remote="frogger"
+           revision="27be180491a4bd462d2c18b2b357d9c899fc5583" />
+  <project path="kernel/nothing/sm7635-devicetrees" name="android_kernel_nothing_sm7635-devicetrees" remote="froggerspace"
+           revision="571af3c1ea9921cf26123badadb9655a38e0f166" />
+  <project path="vendor/nothing/frogger" name="proprietary_vendor_nothing_frogger" remote="frogger"
+           revision="74116f202d3d0aeb4ba80b27a6e4700b28d69175" />
+  <project path="hardware/nothing" name="android_hardware_nothing" remote="frogger"
+           revision="f2d620919fc69df21781f6c5ec64bac32d31395e" />
+</manifest>
