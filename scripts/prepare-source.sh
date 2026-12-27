@@ -15,6 +15,7 @@ for required in \
   build/release/release_configs/bp4a.textproto \
   build/soong/soong_ui.bash \
   build/blueprint/Android.bp \
+  external/skia/Android.bp \
   prebuilts/go/linux-x86/bin/go \
   prebuilts/build-tools/linux-x86/bin; do
   [[ -e $required ]] || { echo "::error::Missing required frogger project path: $required"; exit 1; }
@@ -40,11 +41,10 @@ find . -path ./.repo -prune -o -type d \( -name test -o -name tests \) \
   -prune -exec rm -rf {} + 2>/dev/null || true
 
 # Catch any remaining blueprint that still references an excluded suite.
-for token in csuite_test cts_defaults mts_defaults tradefed_defaults; do
-  while IFS= read -r bp; do
-    rm -rf "$(dirname "$bp")"
-  done < <(grep -rl --include=Android.bp --exclude-dir=.repo "$token" . 2>/dev/null || true)
-done
+# Remove only the offending test modules: external/skia keeps real graphics
+# code and cts_defaults test modules in one Android.bp, so deleting the whole
+# project would remove libskia from the HAL build.
+python3 "$GITHUB_WORKSPACE/port-repo/scripts/prune-missing-defaults.py" "$SRC"
 
 echo "=== Apply mer-hybris hybris-23.2 patches ==="
 bash hybris-patches/apply-patches.sh
