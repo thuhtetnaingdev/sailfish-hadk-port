@@ -47,17 +47,25 @@ run_m() {
       selected=
       for rel in trunk_staging bp4a; do
         echo "Trying lunch lineage_frogger $rel userdebug"
-        if lunch lineage_frogger "$rel" userdebug; then selected=$rel; break; fi
+        if lunch lineage_frogger "$rel" userdebug && [[ ${TARGET_PRODUCT:-} == lineage_frogger ]]; then
+          selected=$rel
+          break
+        fi
       done
       if [[ -z $selected ]]; then
         echo "::error::Could not select the lineage_frogger product"
-        TARGET_PRODUCT=lineage_frogger TARGET_RELEASE=trunk_staging \
-          TARGET_BUILD_VARIANT=userdebug \
-          build/soong/soong_ui.bash --dumpvar-mode TARGET_DEVICE 2>&1 || true
+        for rel in trunk_staging bp4a; do
+          echo "--- soong $rel ---"
+          TARGET_PRODUCT=lineage_frogger TARGET_RELEASE="$rel" \
+            TARGET_BUILD_VARIANT=userdebug \
+            build/soong/soong_ui.bash --dumpvar-mode TARGET_PRODUCT 2>&1 || true
+        done
         ls -l device/nothing/frogger/AndroidProducts.mk \
               device/nothing/frogger/lineage_frogger.mk \
               vendor/nothing/frogger/frogger-vendor.mk \
-              hardware/qcom-caf/common/common.mk 2>&1 || true
+              hardware/qcom-caf/common/common.mk \
+              build/soong/soong_ui.bash \
+              build/release/release_config_map.mk 2>&1 || true
         exit 1
       fi
       echo "Selected lineage_frogger $selected userdebug"

@@ -9,7 +9,12 @@ mkdir -p /build/evidence/device
 for required in \
   hardware/qcom-caf/common/common.mk \
   vendor/nothing/frogger/frogger-vendor.mk \
-  vendor/lineage/config/common_full_phone.mk; do
+  vendor/lineage/config/common_full_phone.mk \
+  device/nothing/frogger/AndroidProducts.mk \
+  build/release/release_config_map.mk \
+  build/release/release_configs/bp4a.textproto \
+  build/soong/soong_ui.bash \
+  build/blueprint/Android.bp; do
   [[ -f $required ]] || { echo "::error::Missing required frogger project file: $required"; exit 1; }
 done
 
