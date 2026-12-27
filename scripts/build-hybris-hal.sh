@@ -55,11 +55,16 @@ run_m() {
       if [[ -z $selected ]]; then
         echo "::error::Could not select the lineage_frogger product"
         for rel in trunk_staging bp4a; do
-          echo "--- soong $rel ---"
-          TARGET_PRODUCT=lineage_frogger TARGET_RELEASE="$rel" \
-            TARGET_BUILD_VARIANT=userdebug \
-            build/soong/soong_ui.bash --dumpvar-mode TARGET_PRODUCT 2>&1 || true
+          echo "--- soong trace $rel ---"
+          ( set -x
+            TARGET_PRODUCT=lineage_frogger TARGET_RELEASE="$rel" \
+              TARGET_BUILD_VARIANT=userdebug \
+              bash build/soong/soong_ui.bash --dumpvar-mode TARGET_PRODUCT
+          ) 2>&1 | tail -120 || true
         done
+        echo "--- soong logs ---"
+        ls -l out/soong.log out/error.log 2>&1 || true
+        tail -80 out/soong.log 2>/dev/null || true
         ls -l device/nothing/frogger/AndroidProducts.mk \
               device/nothing/frogger/lineage_frogger.mk \
               vendor/nothing/frogger/frogger-vendor.mk \

@@ -14,7 +14,9 @@ for required in \
   build/release/release_config_map.mk \
   build/release/release_configs/bp4a.textproto \
   build/soong/soong_ui.bash \
-  build/blueprint/Android.bp; do
+  build/blueprint/Android.bp \
+  prebuilts/go/linux-x86/bin/go \
+  prebuilts/build-tools/linux-x86/bin; do
   [[ -f $required ]] || { echo "::error::Missing required frogger project file: $required"; exit 1; }
 done
 
