@@ -42,7 +42,8 @@ Collect this on the booted phone with ADB enabled:
 If permission is denied on a userdebug build, run adb root and repeat.
 Do not flash or wipe the device to collect this evidence.
 EOF
-  echo "::warning::frogger mountpoint data is missing; hybris-boot must wait for real device evidence"
+  echo "::error::frogger mountpoint data was not inserted into hybris-boot"
+  exit 1
 fi
 
 if [[ ${PRUNE_REPO:-0} == 1 ]]; then

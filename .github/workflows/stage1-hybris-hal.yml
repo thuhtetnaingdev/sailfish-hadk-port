@@ -38,11 +38,11 @@ jobs:
       STAGE: ${{ inputs.stage }}
       MAX_STAGES: ${{ inputs.max_stages }}
       STATE_TAG: ${{ inputs.state_tag }}
-      SWAP_GB: "28"
+      SWAP_GB: "20"
       ZRAM_GB: "16"
+      ROOT_RESERVE_GB: "4"
       BUILD_JOBS: "4"
       BUILD_MEM_HIGH: 12G
-      ANALYSIS_SWAP_GB: "40"
       JOB_BUDGET_MIN: "340"
       PACK_RESERVE_MIN: "70"
       PRUNE_REPO: "1"

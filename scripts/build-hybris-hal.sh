@@ -44,23 +44,17 @@ run_m() {
       cd "$1"
       set +u
       source build/envsetup.sh >/dev/null
-      breakfast frogger userdebug
+      lunch lineage_frogger-userdebug
       m -j"$3" $2
     ' _ "$SRC" "$targets" "${BUILD_JOBS:-4}" 2>&1 | tee -a /build/evidence/hybris-hal.log
 }
 
 deadline=$(( $(date +%s) + minutes * 60 ))
 
-# Soong/Kati analysis needs more memory than RAM plus the normal swap. Use a
-# temporary swapfile on the build volume, then remove it before compiling.
-ANALYSIS_SWAP_GB=${ANALYSIS_SWAP_GB:-40}
-sudo btrfs filesystem mkswapfile --size "${ANALYSIS_SWAP_GB}g" /build/analysis.swap
-sudo swapon --priority 1 /build/analysis.swap
 set +e
 run_m nothing
 rc=$?
 set -e
-sudo swapoff /build/analysis.swap && sudo rm -f /build/analysis.swap
 
 if (( rc == 0 )); then
   set +e
