@@ -11,7 +11,14 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-TOKENS = ("csuite_test", "cts_defaults", "mts_defaults", "tradefed_defaults")
+TOKENS = (
+    "csuite_test",
+    "cts_defaults",
+    "mts_defaults",
+    "tradefed_defaults",
+    "cuttlefish_guest_only",
+    "mts-target-sdk-version-current",
+)
 
 
 def top_level_blocks(text: str):
