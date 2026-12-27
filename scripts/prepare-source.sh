@@ -12,6 +12,11 @@ bash hybris-patches/apply-patches.sh
 echo "=== Apply verified frogger build fixes ==="
 bash "$GITHUB_WORKSPACE/port-repo/apply-frogger-patches.sh" "$SRC"
 
+echo "=== Add live frogger partition map to hybris-boot ==="
+python3 "$GITHUB_WORKSPACE/port-repo/scripts/patch-fixup-mountpoints.py" \
+  hybris/hybris-boot/fixup-mountpoints \
+  "$GITHUB_WORKSPACE/port-repo/device/frogger/partition-map.tsv"
+
 echo "=== Align libhybris composer3 NDK dependency with this Android tree ==="
 comp3_ver=$(grep -RhoE 'android\.hardware\.graphics\.composer3-V[0-9]+-ndk' \
   hardware/interfaces/graphics/composer 2>/dev/null | sort -Vu | tail -1 || true)

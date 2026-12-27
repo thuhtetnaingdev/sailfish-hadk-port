@@ -22,17 +22,17 @@ Status: initial GitHub Actions bring-up. No bootable Sailfish OS image has been 
 
 `Frogger HADK probe` is manually triggered from GitHub Actions. It prepares a compressed build volume, syncs the pinned HADK and frogger sources, applies the Sailfish and frogger patches, attempts the stock kernel build, and uploads the build log plus `mer-kernel-check` results. A green workflow is required before calling the kernel build successful.
 
-The first probe deliberately does not build `hybris-boot`. The HADK requires real partition-number mappings in `hybris/hybris-boot/fixup-mountpoints`, and no frogger mapping has been verified yet.
+The first probe deliberately does not build `hybris-boot`; it collects kernel evidence first. The live A069 by-name map is now committed in `device/frogger/partition-map.tsv`, and `scripts/patch-fixup-mountpoints.py` inserts it into `hybris-boot/fixup-mountpoints`. The next CI stage can build `hybris-boot`.
 
-## Device evidence needed next
+## Device evidence
 
-While the phone is booted with ADB enabled, collect:
+The map was read from the connected A069 with:
 
 ```bash
-adb shell ls -l /dev/block/platform/*/by-name/
+adb shell ls -l /dev/block/by-name/
 ```
 
-If permission is denied on a userdebug Android build, run `adb root` first and repeat the same command. Do not flash or wipe anything to collect this evidence.
+The phone was on slot `_b` and running Android 17 when collected. The GPT labels are hardware-level; the intended Android base for this port remains Android 16. No flash or wipe was performed.
 
 ## CI budget and public state
 
