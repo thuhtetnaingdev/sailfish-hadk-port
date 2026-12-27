@@ -8,7 +8,7 @@ sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommen
   imagemagick protobuf-compiler python3-protobuf lib32readline-dev lib32z1-dev libdw-dev \
   libelf-dev lz4 libncurses-dev libsdl1.2-dev libssl-dev libxml2 libxml2-utils lzop pngcrush rsync \
   schedtool squashfs-tools xsltproc zip zlib1g-dev python3 python-is-python3 perl patch unzip \
-  btrfs-progs zstd openjdk-21-jdk-headless p7zip-full qemu-user-static binfmt-support
+  btrfs-progs zstd openjdk-21-jdk-headless p7zip-full
 sudo apt-get clean
 
 git lfs install --skip-repo
