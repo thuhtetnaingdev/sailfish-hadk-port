@@ -26,6 +26,25 @@ bash hybris-patches/apply-patches.sh
 echo "=== Apply verified frogger build fixes ==="
 bash "$GITHUB_WORKSPACE/port-repo/apply-frogger-patches.sh" "$SRC"
 
+echo "=== Allow libhybris Android.mk files in Soong ==="
+python3 - <<'PYALLOW'
+from pathlib import Path
+p = Path("build/soong/ui/build/androidmk_denylist.go")
+text = p.read_text(encoding="utf-8")
+needle = "var androidmk_allowlist []string = []string{\n"
+if needle not in text:
+    raise SystemExit("androidmk_allowlist not found")
+additions = []
+for mk in sorted(Path("external/libhybris").rglob("Android.mk")):
+    line = f'\t"{mk.as_posix()}",\n'
+    if line not in text:
+        additions.append(line)
+if additions:
+    text = text.replace(needle, needle + "".join(additions), 1)
+    p.write_text(text, encoding="utf-8")
+    print(f"allowlisted {len(additions)} libhybris Android.mk files")
+PYALLOW
+
 echo "=== Add live frogger partition map to hybris-boot ==="
 python3 "$GITHUB_WORKSPACE/port-repo/scripts/patch-fixup-mountpoints.py" \
   hybris/hybris-boot/fixup-mountpoints \
