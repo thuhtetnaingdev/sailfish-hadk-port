@@ -17,7 +17,7 @@ for required in \
   build/blueprint/Android.bp \
   prebuilts/go/linux-x86/bin/go \
   prebuilts/build-tools/linux-x86/bin; do
-  [[ -f $required ]] || { echo "::error::Missing required frogger project file: $required"; exit 1; }
+  [[ -e $required ]] || { echo "::error::Missing required frogger project path: $required"; exit 1; }
 done
 
 echo "=== Apply mer-hybris hybris-23.2 patches ==="
