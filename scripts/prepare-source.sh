@@ -34,10 +34,17 @@ for path in \
   if [[ -e $path ]]; then rm -rf "$path"; fi
 done
 
-# Drop any remaining test blueprint that needs the excluded suite harness.
-while IFS= read -r bp; do
-  rm -rf "$(dirname "$bp")"
-done < <(grep -rl --include=Android.bp --exclude-dir=.repo 'csuite_test' . 2>/dev/null || true)
+# Drop every test tree. Soong parses tests even though the frogger product
+# never builds them, and several depend on CTS/MTS defaults we do not sync.
+find . -path ./.repo -prune -o -type d \( -name test -o -name tests \) \
+  -prune -exec rm -rf {} + 2>/dev/null || true
+
+# Catch any remaining blueprint that still references an excluded suite.
+for token in csuite_test cts_defaults mts_defaults tradefed_defaults; do
+  while IFS= read -r bp; do
+    rm -rf "$(dirname "$bp")"
+  done < <(grep -rl --include=Android.bp --exclude-dir=.repo "$token" . 2>/dev/null || true)
+done
 
 echo "=== Apply mer-hybris hybris-23.2 patches ==="
 bash hybris-patches/apply-patches.sh
