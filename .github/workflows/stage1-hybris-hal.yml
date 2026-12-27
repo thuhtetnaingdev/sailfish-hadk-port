@@ -1,0 +1,136 @@
+name: Stage 1 - frogger hybris-23.2 HAL
+
+on:
+  workflow_dispatch:
+    inputs:
+      max_stages:
+        description: Give up after this many relay stages
+        default: "6"
+      stage:
+        description: Internal. Leave at 1
+        default: "1"
+      state_tag:
+        description: Internal. Leave empty
+        default: ""
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: frogger-hybris-hal
+  cancel-in-progress: false
+
+jobs:
+  build-hybris-hal:
+    name: frogger HAL stage ${{ inputs.stage }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      SRC: /build/src
+      OUT_DIR: /build/src/out
+      HADK_BRANCH: hybris-23.2
+      DEVICE: frogger
+      VENDOR: nothing
+      PORT_ARCH: aarch64
+      STAGE: ${{ inputs.stage }}
+      MAX_STAGES: ${{ inputs.max_stages }}
+      STATE_TAG: ${{ inputs.state_tag }}
+      SWAP_GB: "28"
+      ZRAM_GB: "16"
+      BUILD_JOBS: "4"
+      BUILD_MEM_HIGH: 12G
+      ANALYSIS_SWAP_GB: "40"
+      JOB_BUDGET_MIN: "340"
+      PACK_RESERVE_MIN: "70"
+      PRUNE_REPO: "1"
+    steps:
+      - name: Start clock
+        run: echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
+
+      - name: Check stage limit
+        run: |
+          if (( STAGE > MAX_STAGES )); then
+            echo "::error::Reached max_stages=$MAX_STAGES without finishing"
+            exit 1
+          fi
+
+      - name: Optimize build disk space
+        uses: TukangHantam/optimize-build-space@29904b49cbb9cb2dcf15650a98666cee90fca72d
+        with:
+          remove-dotnet: 'true'
+          remove-haskell: 'true'
+          remove-codeql: 'true'
+          remove-android: 'true'
+          remove-cached-tools: 'false'
+          remove-docker-images: 'true'
+          remove-large-packages: 'true'
+          show-disk-space: 'true'
+
+      - name: Check out port repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          path: port-repo
+
+      - name: Install build dependencies
+        run: bash "$GITHUB_WORKSPACE/port-repo/scripts/install-deps.sh"
+
+      - name: Prepare compressed build volume
+        run: bash "$GITHUB_WORKSPACE/port-repo/scripts/prepare-disk.sh"
+
+      - name: Set relay mode
+        run: |
+          if [[ -n "$STATE_TAG" ]]; then
+            echo "USE_PINNED_MANIFEST=1" >> "$GITHUB_ENV"
+            echo "NORMALIZE_MTIMES=1" >> "$GITHUB_ENV"
+          fi
+
+      - name: Load build state metadata
+        run: bash "$GITHUB_WORKSPACE/port-repo/scripts/state.sh" meta
+
+      - name: Sync HADK and frogger sources
+        run: bash "$GITHUB_WORKSPACE/port-repo/scripts/sync-source.sh"
+
+      - name: Restore out from previous stage
+        if: inputs.state_tag != ''
+        run: bash "$GITHUB_WORKSPACE/port-repo/scripts/state.sh" restore
+
+      - name: Apply patches and device configuration
+        run: bash "$GITHUB_WORKSPACE/port-repo/scripts/prepare-source.sh"
+
+      - name: Build hybris-hal and droidmedia
+        id: build
+        run: bash "$GITHUB_WORKSPACE/port-repo/scripts/build-hybris-hal.sh"
+
+      - name: Save state and queue next stage
+        if: steps.build.outputs.result == 'timeout'
+        run: |
+          find "$SRC" -mindepth 1 -maxdepth 1 ! -name out -exec rm -rf {} +
+          bash "$GITHUB_WORKSPACE/port-repo/scripts/state.sh" save
+          bash "$GITHUB_WORKSPACE/port-repo/scripts/state.sh" next
+
+      - name: Package stage 1 output
+        if: steps.build.outputs.result == 'done'
+        run: bash "$GITHUB_WORKSPACE/port-repo/scripts/package-stage1.sh"
+
+      - name: Queue Sailfish image build
+        if: steps.build.outputs.result == 'done'
+        continue-on-error: true
+        run: |
+          gh workflow run stage2-sailfish-image.yml --ref "$GITHUB_REF_NAME" \
+            -f sfos_release="5.2.0.23" -f extra_name="-frogger1"
+
+      - name: Upload build logs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: frogger-hybris-hal-stage-${{ inputs.stage }}-${{ github.run_id }}
+          path: /build/evidence/**
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Delete previous stage state
+        if: success() && steps.build.outputs.result == 'done' && inputs.state_tag != ''
+        run: gh release delete "$STATE_TAG" --cleanup-tag -y

@@ -8,9 +8,10 @@ if [[ ${GITHUB_ACTIONS:-false} != true ]]; then
   exit 1
 fi
 
-STATE_DIR=/build/state
+STATE_DIR=${STATE_DIR:-/build/state}
 pinned=$STATE_DIR/pinned.xml
-mkdir -p "$SRC" "$STATE_DIR" /build/evidence
+EVIDENCE=${EVIDENCE:-/build/evidence}
+mkdir -p "$SRC" "$STATE_DIR" "$EVIDENCE"
 cd "$SRC"
 
 repo init -u https://github.com/mer-hybris/android.git -b "$HADK_BRANCH" \
@@ -30,7 +31,7 @@ repo sync "${args[@]}" || { echo "Sync failed, retrying gently"; repo sync "${ar
 if [[ ! -f $pinned ]]; then
   repo manifest -r -o "$pinned"
 fi
-cp .repo/local_manifests/frogger.xml /build/evidence/frogger.xml 2>/dev/null || cp "$pinned" /build/evidence/frogger.xml
+cp .repo/local_manifests/frogger.xml "$EVIDENCE/frogger.xml" 2>/dev/null || cp "$pinned" "$EVIDENCE/frogger.xml"
 
-df -h /build | tee /build/evidence/disk-after-sync.txt
-du -sh . 2>/dev/null | tee /build/evidence/source-size.txt || true
+df -h "$(dirname "$SRC")" | tee "$EVIDENCE/disk-after-sync.txt"
+du -sh . 2>/dev/null | tee "$EVIDENCE/source-size.txt" || true

@@ -1,0 +1,136 @@
+name: Stage 2 - frogger Sailfish image
+
+on:
+  workflow_dispatch:
+    inputs:
+      sfos_release:
+        description: Sailfish OS release
+        default: "5.2.0.23"
+      extra_name:
+        description: Image extra name (no dots)
+        default: "-frogger1"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: frogger-image
+  cancel-in-progress: false
+
+jobs:
+  build-image:
+    name: frogger Sailfish image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      DEVICE: frogger
+      VENDOR: nothing
+      PORT_ARCH: aarch64
+      HADK_BRANCH: hybris-23.2
+      SFOS_RELEASE: ${{ inputs.sfos_release }}
+      EXTRA_NAME: ${{ inputs.extra_name }}
+      PLATFORM_SDK_ROOT: /srv/sailfishos
+    steps:
+      - name: Start clock
+        run: echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
+
+      - name: Optimize build disk space
+        uses: TukangHantam/optimize-build-space@29904b49cbb9cb2dcf15650a98666cee90fca72d
+        with:
+          remove-dotnet: 'true'
+          remove-haskell: 'true'
+          remove-codeql: 'true'
+          remove-android: 'true'
+          remove-cached-tools: 'false'
+          remove-docker-images: 'true'
+          remove-large-packages: 'true'
+          show-disk-space: 'true'
+
+      - name: Check out port repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          path: port-repo
+
+      - name: Install host dependencies
+        run: bash "$GITHUB_WORKSPACE/port-repo/scripts/install-deps.sh"
+
+      - name: Prepare compressed build volume
+        env:
+          SWAP_GB: "8"
+          ZRAM_GB: "8"
+        run: bash "$GITHUB_WORKSPACE/port-repo/scripts/prepare-disk.sh"
+
+      - name: Set build paths
+        run: |
+          {
+            echo "SRC=/build/hadk"
+            echo "STATE_DIR=/build/state"
+            echo "EVIDENCE=/build/evidence"
+            echo "STAGE1=/build/stage1"
+          } >> "$GITHUB_ENV"
+          mkdir -p /build/hadk /build/state /build/evidence /build/stage1
+
+      - name: Download Stage 1 output
+        run: |
+          gh release download stage1-frogger-latest --dir "$STAGE1" --clobber
+          ls -lh "$STAGE1" | head -40
+
+      - name: Extract Android product and kernel metadata
+        run: |
+          mkdir -p "$SRC/out/target/product/$DEVICE"
+          for part in "$STAGE1"/frogger-stage1-product.tar.zst.*; do
+            cat "$part"
+          done | zstd -d -T0 | tar -x -C "$SRC/out/target/product/$DEVICE"
+          tar --zstd -xf "$STAGE1/frogger-stage1-kernel-meta.tar.zst" -C "$SRC"
+          for img in hybris-boot.img hybris-recovery.img hybris-init_boot.img \
+                     vendor_boot.img dtbo.img dtb.img kernel; do
+            [[ -f $STAGE1/$img ]] && cp "$STAGE1/$img" "$SRC/out/target/product/$DEVICE/"
+          done
+          cp "$STAGE1/pinned.xml" "$STATE_DIR/pinned.xml"
+          test -x "$SRC/out/target/product/$DEVICE/system/bin/linker64"
+          test -d "$SRC/out/target/product/$DEVICE/vendor/bin/hw"
+          df -h /build
+
+      - name: Sync HADK source at the Stage 1 manifest
+        env:
+          USE_PINNED_MANIFEST: "1"
+        run: bash "$GITHUB_WORKSPACE/port-repo/scripts/sync-source.sh"
+
+      - name: Assemble frogger package trees
+        run: bash "$GITHUB_WORKSPACE/port-repo/scripts/assemble-device-repos.sh"
+
+      - name: Set up Sailfish OS 5.2 Platform SDK
+        run: bash "$GITHUB_WORKSPACE/port-repo/scripts/setup-sdk.sh"
+
+      - name: Build packages and MIC image
+        run: |
+          "$PLATFORM_SDK_ROOT/sdks/sfossdk/sdk-chroot" \
+            bash -ex /build/hadk/scripts/build-frogger-image.sh
+
+      - name: Publish flashable image
+        run: |
+          out="$GITHUB_WORKSPACE/frogger-release"
+          mkdir -p "$out"
+          find "$SRC" -maxdepth 4 \
+            \( -iname '*sailfish*.zip' -o -name 'sfe-*.zip' -o -name 'sfe-*.tar.bz2' \) \
+            -exec cp -v {} "$out/" \;
+          for img in hybris-boot.img hybris-init_boot.img vendor_boot.img dtbo.img dtb.img kernel; do
+            [[ -f $STAGE1/$img ]] && cp -v "$STAGE1/$img" "$out/"
+          done
+          ls -lh "$out"
+          gh release delete sfos-frogger-latest --yes 2>/dev/null || true
+          gh release create sfos-frogger-latest --target "$GITHUB_SHA" \
+            --title "Sailfish OS $SFOS_RELEASE for Nothing Phone (4a) frogger" \
+            --notes "HADK Android 16 (hybris-23.2) port for Nothing Phone (4a) frogger. Flash the boot images and the Sailfish zip from a matching recovery. Review the package list before flashing." \
+            "$out"/*
+
+      - name: Upload build logs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: frogger-image-${{ github.run_id }}
+          path: /build/evidence/**
+          if-no-files-found: warn
+          retention-days: 14

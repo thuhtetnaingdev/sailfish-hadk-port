@@ -1,0 +1,93 @@
+#!/usr/bin/env bash
+# Build hybris-hal for frogger until the job budget runs out, then let the relay resume.
+set -euo pipefail
+: "${SRC:?}" "${OUT_DIR:?}" "${JOB_START:?}"
+
+if [[ ${GITHUB_ACTIONS:-false} != true ]]; then
+  echo "This build script only runs on GitHub Actions" >&2
+  exit 1
+fi
+
+cd "$SRC"
+mkdir -p /build/evidence
+
+elapsed=$(( ($(date +%s) - JOB_START) / 60 ))
+minutes=$(( ${JOB_BUDGET_MIN:-350} - elapsed - ${PACK_RESERVE_MIN:-50} ))
+if (( minutes < 20 )); then
+  echo "::error::Only ${minutes} min left after ${elapsed} min of setup"
+  exit 1
+fi
+echo "Building for up to $minutes min after ${elapsed} min of setup"
+
+monitor() {
+  while sleep 600; do
+    echo "[monitor] $(df -h /build | tail -1) | $(free -g | awk '/Mem/{print "ram "$3"G"} /Swap/{print "swap "$3"G"}' | tr '\n' ' ')"
+  done
+}
+monitor &
+monitor_pid=$!
+trap 'kill "$monitor_pid" 2>/dev/null || true' EXIT
+
+for pid in $(pgrep -f 'Runner.(Listener|Worker)|actions-runner|provjobd' || true); do
+  echo -1000 | sudo tee "/proc/$pid/oom_score_adj" >/dev/null || true
+done
+
+run_m() {
+  local targets=$1
+  local left=$(( (deadline - $(date +%s)) / 60 ))
+  (( left > 0 )) || return 124
+  sudo -E systemd-run --quiet --scope --uid="$(id -u)" --gid="$(id -g)" \
+    -p MemoryHigh="${BUILD_MEM_HIGH:-12G}" -p MemorySwapMax=infinity \
+    env PATH="$PATH" HOME="$HOME" USER="$(id -un)" \
+    timeout -s INT -k 10m "${left}m" nice -n 19 ionice -c 3 env OUT_DIR=out bash -c '
+      set -eo pipefail
+      cd "$1"
+      set +u
+      source build/envsetup.sh >/dev/null
+      breakfast frogger userdebug
+      m -j"$3" $2
+    ' _ "$SRC" "$targets" "${BUILD_JOBS:-4}" 2>&1 | tee -a /build/evidence/hybris-hal.log
+}
+
+deadline=$(( $(date +%s) + minutes * 60 ))
+
+# Soong/Kati analysis needs more memory than RAM plus the normal swap. Use a
+# temporary swapfile on the build volume, then remove it before compiling.
+ANALYSIS_SWAP_GB=${ANALYSIS_SWAP_GB:-40}
+sudo btrfs filesystem mkswapfile --size "${ANALYSIS_SWAP_GB}g" /build/analysis.swap
+sudo swapon --priority 1 /build/analysis.swap
+set +e
+run_m nothing
+rc=$?
+set -e
+sudo swapoff /build/analysis.swap && sudo rm -f /build/analysis.swap
+
+if (( rc == 0 )); then
+  set +e
+  run_m "hybris-hal droidmedia"
+  rc=$?
+  set -e
+fi
+
+# Stage 2 needs complete Android system/vendor trees, not only the boot images.
+if (( rc == 0 )); then
+  set +e
+  run_m "systemimage vendorimage productimage systemextimage odmimage vendor_dlkmimage system_dlkmimage"
+  rc=$?
+  set -e
+fi
+
+case $rc in
+  0)
+    echo "result=done" >> "$GITHUB_OUTPUT"
+    echo "hybris-hal and Android partition images finished"
+    ;;
+  124|130|137|143)
+    echo "result=timeout" >> "$GITHUB_OUTPUT"
+    echo "Time budget used up; handing off to the next stage"
+    ;;
+  *)
+    echo "::error::hybris-hal failed (exit $rc)"
+    exit "$rc"
+    ;;
+esac
