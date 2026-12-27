@@ -6,6 +6,13 @@ set -euo pipefail
 cd "$SRC"
 mkdir -p /build/evidence/device
 
+for required in \
+  hardware/qcom-caf/common/common.mk \
+  vendor/nothing/frogger/frogger-vendor.mk \
+  vendor/lineage/config/common_full_phone.mk; do
+  [[ -f $required ]] || { echo "::error::Missing required frogger project file: $required"; exit 1; }
+done
+
 echo "=== Apply mer-hybris hybris-23.2 patches ==="
 bash hybris-patches/apply-patches.sh
 
