@@ -53,6 +53,14 @@ def main() -> int:
         print("hasSystemAndTestApis block not found", file=sys.stderr)
         return 1
     text = text.replace(old, new, 1)
+
+    old_any = "\tanyScopesExplicitlyEnabled := false\n"
+    new_any = "\tanyScopesExplicitlyEnabled := !module.generateTestAndSystemScopesByDefault()\n"
+    if old_any not in text:
+        print("anyScopesExplicitlyEnabled block not found", file=sys.stderr)
+        return 1
+    text = text.replace(old_any, new_any, 1)
+
     path.write_text(text, encoding="utf-8")
     print("enabled SDK API scopes only where the api files exist")
     return 0
