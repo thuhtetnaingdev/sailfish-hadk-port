@@ -2,8 +2,18 @@
 # Host packages for the HADK Android 16 build on ubuntu-24.04.
 set -euo pipefail
 
-sudo apt-get update -qq
-sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
+APT_OPTS=(-o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 -o Acquire::Retries=3)
+apt_retry() {
+  local attempt
+  for attempt in 1 2 3; do
+    if timeout 300 sudo apt-get "${APT_OPTS[@]}" "$@"; then return 0; fi
+    echo "apt-get $* failed or timed out (attempt $attempt/3)" >&2
+    sleep $((attempt * 10))
+  done
+  return 1
+}
+apt_retry update -qq
+apt_retry install -y -qq --no-install-recommends \
   bc bison build-essential ccache cpio curl flex g++-multilib gcc-multilib git git-lfs gnupg gperf \
   imagemagick protobuf-compiler python3-protobuf lib32readline-dev lib32z1-dev libdw-dev \
   libelf-dev lz4 libncurses-dev libsdl1.2-dev libssl-dev libxml2 libxml2-utils lzop pngcrush rsync \
