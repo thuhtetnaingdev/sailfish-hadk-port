@@ -46,12 +46,20 @@ def is_test_block(block: str) -> bool:
     if "testonly: true" in block:
         return True
     match = re.search(r'name:\s*"([^"]+)"', block)
-    if match and re.search(
-        r"(^|[-_])(test|tests|unittest|unittests|fuzz|fuzzer|gtest|benchmark|benchmarks)([-_]|$)",
-        match.group(1),
-    ):
+    if not match:
+        return False
+    name = match.group(1)
+    # Unambiguous suite words may appear anywhere in the module name.
+    if re.search(r"(benchmark|gtest|fuzz)", name, re.IGNORECASE):
         return True
-    return False
+    # "test" must be a whole word: common names such as *-latest contain it.
+    return bool(
+        re.search(
+            r"(^|[-_])(test|tests|tester|testers|unittest|unittests)([-_]|$)",
+            name,
+            re.IGNORECASE,
+        )
+    )
 
 
 def top_level_blocks(text: str):
