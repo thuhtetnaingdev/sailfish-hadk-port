@@ -22,12 +22,13 @@ ERROR_RE = re.compile(
     r'error: ([^\s:]+Android\.bp):\d+:\d+: "([^"]+)" depends on undefined module "([^"]+)"'
 )
 TEST_PATH_RE = re.compile(
-    r"(^|/)(tests?|testing|cts|atest|asuite|tradefed|benchmarks?|fuzz(ing)?)(/|$)",
+    r"(^|/)(tests?|testing|cts|atest|asuite|tradefed|benchmarks?|fuzz(ing)?|"
+    r"robolectric|junit|platform_testing|suite_harness|non-cts[^/]*)(/|$)",
     re.IGNORECASE,
 )
 TEST_NAME_RE = re.compile(
-    r"(^|[-_])(tests?|tester|testing|tradefed|benchmark|fuzz)([-_]|$)|"
-    r"Tests?Host|Tradefed",
+    r"(^|[-_])(tests?|tester|testing|tradefed|benchmark|fuzz|junit)([-_]|$)|"
+    r"Tests?Host|Tradefed|Junit|Robolectric|NonCts",
     re.IGNORECASE,
 )
 
