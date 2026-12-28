@@ -21,6 +21,12 @@ for required in \
   [[ -e $required ]] || { echo "::error::Missing required frogger project path: $required"; exit 1; }
 done
 
+echo "=== Apply mer-hybris hybris-23.2 patches ==="
+bash hybris-patches/apply-patches.sh
+
+echo "=== Apply verified frogger build fixes ==="
+bash "$GITHUB_WORKSPACE/port-repo/apply-frogger-patches.sh" "$SRC"
+
 # Test suites and unused Google devices are not part of the frogger product,
 # but Soong still parses their Android.bp files and fails on defaults that were
 # deliberately not synced.
@@ -50,11 +56,6 @@ find . -path ./.repo -prune -o -path ./build/blueprint -prune \
 # project would remove libskia from the HAL build.
 python3 "$GITHUB_WORKSPACE/port-repo/scripts/prune-missing-defaults.py" "$SRC"
 
-echo "=== Apply mer-hybris hybris-23.2 patches ==="
-bash hybris-patches/apply-patches.sh
-
-echo "=== Apply verified frogger build fixes ==="
-bash "$GITHUB_WORKSPACE/port-repo/apply-frogger-patches.sh" "$SRC"
 
 echo "=== Allow libhybris Android.mk files in Soong ==="
 python3 - <<'PYALLOW'
