@@ -27,31 +27,7 @@ bash hybris-patches/apply-patches.sh
 echo "=== Apply verified frogger build fixes ==="
 bash "$GITHUB_WORKSPACE/port-repo/apply-frogger-patches.sh" "$SRC"
 
-echo "=== Enable system and test API scopes for SDK libraries ==="
-python3 - <<'PYSDK'
-import re
-from pathlib import Path
-p = Path("build/soong/java/sdk_library.go")
-text = p.read_text(encoding="utf-8")
-pattern = re.compile(
-    r"func \(module \*SdkLibrary\) generateTestAndSystemScopesByDefault\(\) bool \{\n"
-    r"\s*return module\.sdkLibraryProperties\.Generate_system_and_test_apis\n"
-    r"\}"
-)
-if not pattern.search(text):
-    raise SystemExit("generateTestAndSystemScopesByDefault not found")
-text = pattern.sub(
-    "func (module *SdkLibrary) generateTestAndSystemScopesByDefault() bool {\n"
-    "\t// The frogger product does not set the legacy SDK-library defaults, but\n"
-    "\t// framework modules still consume the generated test API modules.\n"
-    "\treturn true\n"
-    "}",
-    text,
-    count=1,
-)
-p.write_text(text, encoding="utf-8")
-print("enabled test API scope for SDK libraries")
-PYSDK
+python3 "$GITHUB_WORKSPACE/port-repo/scripts/enable-sdk-api-scopes.py" "$SRC/build/soong/java/sdk_library.go"
 
 # Test suites and unused Google devices are not part of the frogger product,
 # but Soong still parses their Android.bp files and fails on defaults that were
