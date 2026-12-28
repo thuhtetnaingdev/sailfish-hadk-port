@@ -18,7 +18,19 @@ TOKENS = (
     "tradefed_defaults",
     "cuttlefish_guest_only",
     "mts-target-sdk-version-current",
+    "tradefed_errorprone_defaults",
 )
+
+
+def is_test_block(block: str) -> bool:
+    """True for test, fuzz and benchmark module types or testonly modules."""
+    header = block.split("{", 1)[0].strip()
+    kind = header.split()[0] if header.split() else ""
+    if kind in {"test_suites"} or kind.endswith(
+        ("_test", "_test_host", "_fuzzer", "_fuzz", "_fuzz_host", "_benchmark")
+    ):
+        return True
+    return "testonly: true" in block
 
 
 def top_level_blocks(text: str):
@@ -67,6 +79,9 @@ def prune(path: Path) -> bool:
     drop = []
     for start, end in top_level_blocks(text):
         block = text[start:end]
+        if is_test_block(block):
+            drop.append((start, end))
+            continue
         if not any(t in block for t in TOKENS):
             continue
         if any(f'name: "{t}"' in block for t in TOKENS):
