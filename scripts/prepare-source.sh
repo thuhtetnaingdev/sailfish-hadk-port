@@ -28,6 +28,7 @@ echo "=== Apply verified frogger build fixes ==="
 bash "$GITHUB_WORKSPACE/port-repo/apply-frogger-patches.sh" "$SRC"
 
 python3 "$GITHUB_WORKSPACE/port-repo/scripts/enable-sdk-api-scopes.py" "$SRC/build/soong/java/sdk_library.go"
+python3 "$GITHUB_WORKSPACE/port-repo/scripts/disable-test-stub-merges.py" "$SRC/frameworks/base/api/api.go"
 
 # Test suites and unused Google devices are not part of the frogger product,
 # but Soong still parses their Android.bp files and fails on defaults that were
