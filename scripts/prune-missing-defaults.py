@@ -49,6 +49,9 @@ def is_test_block(block: str) -> bool:
     if not match:
         return False
     name = match.group(1)
+    if re.search(r"non[-_]test", name, re.IGNORECASE):
+        # e.g. fmtlib-non-test-defaults is the production configuration.
+        return False
     # Unambiguous suite words may appear anywhere in the module name.
     if re.search(r"(benchmark|gtest|fuzz)", name, re.IGNORECASE):
         return True
