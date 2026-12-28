@@ -50,6 +50,7 @@ done
 # Drop every test tree. Soong parses tests even though the frogger product
 # never builds them, and several depend on CTS/MTS defaults we do not sync.
 find . -path ./.repo -prune -o -path ./build/blueprint -prune \
+  -o -path ./prebuilts/sdk -prune \
   -o -type d \( -name test -o -name tests \) \
   -prune -exec rm -rf {} + 2>/dev/null || true
 
