@@ -9,7 +9,6 @@
   <remote name="froggerspace" fetch="https://github.com/FroggerSpace/" />
 
   <!-- Remove large projects that are not needed for the HADK HAL build. -->
-  <remove-project name="platform/cts" optional="true" />
   <remove-project name="platform/prebuilts/android-emulator" optional="true" />
   <remove-project name="platform/prebuilts/qemu-kernel" optional="true" />
   <remove-project name="LineageOS/android_external_chromium-webview_patches" optional="true" />
@@ -34,7 +33,6 @@
   <remove-project name="platform/external/arm-neon-tests" optional="true" />
   <remove-project name="platform/external/autotest" optional="true" />
   <remove-project name="platform/test/vts" optional="true" />
-  <remove-project name="platform/test/mts" optional="true" />
   <remove-project name="platform/test/dcts" optional="true" />
   <remove-project name="platform/test/sts" optional="true" />
   <remove-project name="platform/test/catbox" optional="true" />

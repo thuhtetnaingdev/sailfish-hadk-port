@@ -41,7 +41,6 @@ for path in \
   external/deqp-deps \
   bionic/benchmarks \
   tools/security/fuzzing \
-  art/test \
   frameworks/base/libs/WindowManager/Shell/tests; do
   if [[ -e $path ]]; then rm -rf "$path"; fi
 done
