@@ -20,6 +20,12 @@ TOKENS = (
     "cuttlefish_guest_only",
     "mts-target-sdk-version-current",
     "tradefed_errorprone_defaults",
+    "service_fuzzer_defaults",
+    "fuzzer_disable_leaks",
+    "cronet_native_unittests_defaults",
+    "libart-gtest-defaults",
+    "art_standalone_test_defaults",
+    "libmediautils_tests_config",
 )
 
 
@@ -45,6 +51,11 @@ def is_test_block(block: str) -> bool:
         return True
     if "testonly: true" in block:
         return True
+    if kind.endswith("_defaults"):
+        # Several production modules use a defaults module whose name mentions
+        # tests (fmtlib-non-test-defaults, dav1d_test_defaults, ...). Only drop
+        # a defaults module when it references a missing suite below.
+        return False
     match = re.search(r'name:\s*"([^"]+)"', block)
     if not match:
         return False
