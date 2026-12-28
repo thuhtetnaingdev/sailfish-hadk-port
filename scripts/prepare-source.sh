@@ -38,6 +38,7 @@ for path in \
   packages/modules/DeviceLock/tests \
   external/deqp \
   external/deqp-deps \
+  bionic/benchmarks \
   tools/security/fuzzing \
   art/test \
   frameworks/base/libs/WindowManager/Shell/tests; do
