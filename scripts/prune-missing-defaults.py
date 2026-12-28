@@ -33,8 +33,9 @@ def is_test_block(block: str) -> bool:
     """True for test, fuzz and benchmark module types or testonly modules."""
     header = block.split("{", 1)[0].strip()
     kind = header.split()[0] if header.split() else ""
-    if kind == "bootstrap_go_package":
-        # build/blueprint/gobtools/test is a real Go package, not a test suite.
+    if kind in {"bootstrap_go_package", "soong_config_module_type"}:
+        # These define build types or real Go packages even when their name
+        # mentions tests. Removing them breaks every module that uses the type.
         return False
     if kind in {"test_suites"} or kind.endswith(
         (
