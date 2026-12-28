@@ -90,6 +90,7 @@ def main() -> int:
         return 2
     root = Path(sys.argv[1]).resolve()
     log = Path(sys.argv[2]).read_text(encoding="utf-8", errors="replace")
+    log = re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", log)
     failures: dict[Path, set[str]] = {}
     for match in ERROR_RE.finditer(log):
         bp_rel, module, missing = match.groups()
@@ -100,7 +101,7 @@ def main() -> int:
         failures.setdefault(bp, set()).add(module)
     if not failures:
         print("no undefined-module errors found")
-        return 0
+        return 1
     total = 0
     for bp, names in sorted(failures.items()):
         removed = remove_modules(bp, names)
@@ -109,7 +110,7 @@ def main() -> int:
         left = names - set(removed)
         if left:
             print(f"error: could not remove {sorted(left)} from {bp}", file=sys.stderr)
-            return 1
+            return 2
         total += len(removed)
     print(f"removed {total} module(s)")
     return 0

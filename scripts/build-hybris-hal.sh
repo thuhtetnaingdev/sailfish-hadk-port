@@ -83,10 +83,35 @@ run_m() {
 
 deadline=$(( $(date +%s) + minutes * 60 ))
 
-set +e
-run_m nothing
-rc=$?
-set -e
+# Test suites are excluded from the sync, so some host test-helper modules are
+# left pointing at modules that do not exist. Soong names every offender in
+# its build-graph check; patch them out one batch at a time until the graph is
+# clean. The build itself only starts after this loop succeeds.
+attempt=1
+max_attempts=${SOONG_PRUNE_ATTEMPTS:-30}
+while true; do
+  log_start=$(( $(wc -l < /build/evidence/hybris-hal.log 2>/dev/null || echo 0) + 1 ))
+  set +e
+  run_m nothing
+  rc=$?
+  set -e
+  (( rc == 0 )) && break
+  if (( attempt >= max_attempts )); then
+    echo "::error::Soong build graph still failing after $attempt attempt(s)"
+    break
+  fi
+  tail -n +"$log_start" /build/evidence/hybris-hal.log > /tmp/soong-attempt.log
+  set +e
+  python3 "$GITHUB_WORKSPACE/port-repo/scripts/prune-undefined-modules.py" "$SRC" /tmp/soong-attempt.log
+  prune_rc=$?
+  set -e
+  if (( prune_rc != 0 )); then
+    echo "::error::Build failed with errors that automatic module pruning cannot fix (prune rc=$prune_rc)"
+    break
+  fi
+  attempt=$(( attempt + 1 ))
+  echo "Retrying Soong graph check after pruning (attempt $attempt/$max_attempts)"
+done
 
 if (( rc == 0 )); then
   set +e

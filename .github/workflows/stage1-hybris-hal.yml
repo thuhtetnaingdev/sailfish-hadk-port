@@ -12,9 +12,6 @@ on:
       state_tag:
         description: Internal. Leave empty
         default: ""
-      debug_ssh:
-        description: Open an SSH debug session if the build fails
-        default: "false"
 
 permissions:
   contents: write
@@ -124,11 +121,6 @@ jobs:
         run: |
           gh workflow run stage2-sailfish-image.yml --ref "$GITHUB_REF_NAME" \
             -f sfos_release="5.2.0.23" -f extra_name="-frogger1"
-
-      - name: Debug SSH session
-        if: failure() && inputs.debug_ssh == 'true'
-        timeout-minutes: 60
-        run: bash "$GITHUB_WORKSPACE/port-repo/scripts/debug-ssh.sh"
 
       - name: Upload build logs
         if: always()
