@@ -22,10 +22,8 @@ TOKENS = (
     "tradefed_errorprone_defaults",
     "service_fuzzer_defaults",
     "fuzzer_disable_leaks",
-    "cronet_native_unittests_defaults",
-    "libart-gtest-defaults",
-    "art_standalone_test_defaults",
     "libmediautils_tests_config",
+    "libsurfaceflinger_mocks_defaults",
 )
 
 
