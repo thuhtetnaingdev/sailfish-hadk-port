@@ -24,6 +24,8 @@ TOKENS = (
     "fuzzer_disable_leaks",
     "libmediautils_tests_config",
     "libsurfaceflinger_mocks_defaults",
+    "libart-gtest-defaults",
+    "art_standalone_test_defaults",
 )
 
 
@@ -123,9 +125,6 @@ def prune(path: Path) -> bool:
             drop.append((start, end))
             continue
         if not any(t in block for t in TOKENS):
-            continue
-        if any(f'name: "{t}"' in block for t in TOKENS):
-            # Keep a definition of the default itself.
             continue
         drop.append((start, end))
     if not drop:
