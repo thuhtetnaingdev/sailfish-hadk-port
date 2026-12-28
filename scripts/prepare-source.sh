@@ -29,19 +29,14 @@ bash "$GITHUB_WORKSPACE/port-repo/apply-frogger-patches.sh" "$SRC"
 
 python3 "$GITHUB_WORKSPACE/port-repo/scripts/enable-sdk-api-scopes.py" "$SRC/build/soong/java/sdk_library.go"
 
-# Keep the test harness projects and their modules: Soong parses the whole
-# tree, and production host tools such as libaidlmetadata and libminikin_headers
-# depend on test libraries such as libgtest and libgtest_prod_headers. Only
-# remove clearly unused standalone test/benchmark trees that are not needed by
-# any product module.
+# Keep test harness modules that other production or test modules reference:
+# Soong parses the entire tree even when the frogger product does not build
+# them. Only remove standalone benchmark and fuzz trees that are not referenced
+# elsewhere and have no product dependency.
 for path in \
-  device/google \
   packages/modules/DeviceLock/tests \
-  external/deqp \
-  external/deqp-deps \
   bionic/benchmarks \
-  tools/security/fuzzing \
-  frameworks/base/libs/WindowManager/Shell/tests; do
+  tools/security/fuzzing; do
   if [[ -e $path ]]; then rm -rf "$path"; fi
 done
 

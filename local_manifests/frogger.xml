@@ -16,9 +16,6 @@
   <remove-project name="LineageOS/android_external_chromium-webview_prebuilt_arm64" optional="true" />
   <remove-project name="LineageOS/android_external_chromium-webview_prebuilt_x86" optional="true" />
   <remove-project name="LineageOS/android_external_chromium-webview_prebuilt_x86_64" optional="true" />
-  <remove-project name="device/google/cuttlefish" optional="true" />
-  <remove-project name="device/google/cuttlefish_prebuilts" optional="true" />
-  <remove-project name="device/google/cuttlefish_vmm" optional="true" />
   <remove-project name="device/google/vrservices" optional="true" />
   <remove-project name="platform/prebuilts/abi-dumps/ndk" optional="true" />
   <remove-project name="platform/prebuilts/abi-dumps/platform" optional="true" />
@@ -26,13 +23,10 @@
   <remove-project name="platform/prebuilts/asuite" optional="true" />
   <remove-project name="platform/prebuilts/bundletool" optional="true" />
   <remove-project name="platform/prebuilts/remoteexecution-client" optional="true" />
-  <remove-project name="platform/external/deqp" optional="true" />
-  <remove-project name="platform/external/deqp-deps" optional="true" />
   <remove-project name="platform/external/noto-fonts" optional="true" />
   <remove-project name="platform/external/chromium-trace" optional="true" />
   <remove-project name="platform/external/arm-neon-tests" optional="true" />
   <remove-project name="platform/external/autotest" optional="true" />
-  <remove-project name="platform/test/vts" optional="true" />
   <remove-project name="platform/test/dcts" optional="true" />
   <remove-project name="platform/test/sts" optional="true" />
   <remove-project name="platform/test/catbox" optional="true" />
