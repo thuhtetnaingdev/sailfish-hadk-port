@@ -27,7 +27,16 @@ def is_test_block(block: str) -> bool:
     header = block.split("{", 1)[0].strip()
     kind = header.split()[0] if header.split() else ""
     if kind in {"test_suites"} or kind.endswith(
-        ("_test", "_test_host", "_fuzzer", "_fuzz", "_fuzz_host", "_benchmark")
+        (
+            "_test",
+            "_tests",
+            "_test_host",
+            "_tests_host",
+            "_fuzzer",
+            "_fuzz",
+            "_fuzz_host",
+            "_benchmark",
+        )
     ):
         return True
     return "testonly: true" in block
@@ -74,8 +83,6 @@ def top_level_blocks(text: str):
 
 def prune(path: Path) -> bool:
     text = path.read_text(encoding="utf-8", errors="surrogateescape")
-    if not any(t in text for t in TOKENS):
-        return False
     drop = []
     for start, end in top_level_blocks(text):
         block = text[start:end]
