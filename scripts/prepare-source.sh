@@ -30,6 +30,9 @@ for path in \
   tools/tradefederation \
   device/google \
   packages/modules/DeviceLock/tests \
+  external/deqp \
+  external/deqp-deps \
+  tools/security/fuzzing \
   art/test \
   frameworks/base/libs/WindowManager/Shell/tests; do
   if [[ -e $path ]]; then rm -rf "$path"; fi
