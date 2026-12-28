@@ -8,6 +8,7 @@ suite default, and keep everything else.
 """
 from __future__ import annotations
 
+import re
 import sys
 from pathlib import Path
 
@@ -26,6 +27,9 @@ def is_test_block(block: str) -> bool:
     """True for test, fuzz and benchmark module types or testonly modules."""
     header = block.split("{", 1)[0].strip()
     kind = header.split()[0] if header.split() else ""
+    if kind == "bootstrap_go_package":
+        # build/blueprint/gobtools/test is a real Go package, not a test suite.
+        return False
     if kind in {"test_suites"} or kind.endswith(
         (
             "_test",
@@ -39,7 +43,12 @@ def is_test_block(block: str) -> bool:
         )
     ):
         return True
-    return "testonly: true" in block
+    if "testonly: true" in block:
+        return True
+    match = re.search(r'name:\s*"([^"]+)"', block)
+    if match and re.search(r"(test|fuzz|gtest|benchmark)", match.group(1)):
+        return True
+    return False
 
 
 def top_level_blocks(text: str):
