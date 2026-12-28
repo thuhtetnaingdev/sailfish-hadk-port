@@ -15,7 +15,7 @@ mkdir -p "$SRC" "$STATE_DIR" "$EVIDENCE"
 cd "$SRC"
 
 repo init -u https://github.com/mer-hybris/android.git -b "$HADK_BRANCH" \
-  --git-lfs --depth=1 --no-clone-bundle -g default,pdk,qcom,-darwin,-mips,-notdefault,-cts
+  --git-lfs --depth=1 --no-clone-bundle -g default,pdk,qcom,-darwin,-mips,-notdefault
 
 args=(-c --no-tags --no-clone-bundle --optimized-fetch --force-sync -j"${SYNC_JOBS:-8}")
 if [[ -f $pinned && ${USE_PINNED_MANIFEST:-0} == 1 ]]; then

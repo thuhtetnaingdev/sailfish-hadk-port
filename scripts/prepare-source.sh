@@ -29,13 +29,12 @@ bash "$GITHUB_WORKSPACE/port-repo/apply-frogger-patches.sh" "$SRC"
 
 python3 "$GITHUB_WORKSPACE/port-repo/scripts/enable-sdk-api-scopes.py" "$SRC/build/soong/java/sdk_library.go"
 
-# Test suites and unused Google devices are not part of the frogger product,
-# but Soong still parses their Android.bp files and fails on defaults that were
-# deliberately not synced.
+# Keep the test harness projects and their modules: Soong parses the whole
+# tree, and production host tools such as libaidlmetadata and libminikin_headers
+# depend on test libraries such as libgtest and libgtest_prod_headers. Only
+# remove clearly unused standalone test/benchmark trees that are not needed by
+# any product module.
 for path in \
-  test \
-  tools/loganalysis \
-  tools/tradefederation \
   device/google \
   packages/modules/DeviceLock/tests \
   external/deqp \
@@ -46,20 +45,6 @@ for path in \
   frameworks/base/libs/WindowManager/Shell/tests; do
   if [[ -e $path ]]; then rm -rf "$path"; fi
 done
-
-# Drop every test tree. Soong parses tests even though the frogger product
-# never builds them, and several depend on CTS/MTS defaults we do not sync.
-find . -path ./.repo -prune -o -path ./build/blueprint -prune \
-  -o -path ./prebuilts/sdk -prune \
-  -o -type d \( -name test -o -name tests \) \
-  -prune -exec rm -rf {} + 2>/dev/null || true
-
-# Catch any remaining blueprint that still references an excluded suite.
-# Remove only the offending test modules: external/skia keeps real graphics
-# code and cts_defaults test modules in one Android.bp, so deleting the whole
-# project would remove libskia from the HAL build.
-python3 "$GITHUB_WORKSPACE/port-repo/scripts/prune-missing-defaults.py" "$SRC"
-
 
 echo "=== Allow libhybris Android.mk files in Soong ==="
 python3 - <<'PYALLOW'

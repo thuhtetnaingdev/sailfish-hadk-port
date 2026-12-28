@@ -8,8 +8,9 @@ build-graph check, for example:
 
   error: packages/.../Android.bp:22:1: "ApexInstallHelper" depends on undefined module "tradefed".
 
-Such modules are host-side test helpers left behind after the test trees were
-pruned. Remove only the named top-level module blocks, then rerun Soong.
+Only host-side test helpers are removed. If a production module depends on a
+missing library, refuse to remove it and fail so the real dependency can be
+fixed instead of cascading deletions through the product libraries.
 """
 from __future__ import annotations
 
@@ -20,6 +21,19 @@ from pathlib import Path
 ERROR_RE = re.compile(
     r'error: ([^\s:]+Android\.bp):\d+:\d+: "([^"]+)" depends on undefined module "([^"]+)"'
 )
+TEST_PATH_RE = re.compile(
+    r"(^|/)(tests?|testing|cts|atest|asuite|tradefed|benchmarks?|fuzz(ing)?)(/|$)",
+    re.IGNORECASE,
+)
+TEST_NAME_RE = re.compile(
+    r"(^|[-_])(tests?|tester|testing|tradefed|benchmark|fuzz)([-_]|$)|"
+    r"Tests?Host|Tradefed",
+    re.IGNORECASE,
+)
+
+
+def is_disposable_test_helper(rel_path: str, module: str) -> bool:
+    return bool(TEST_PATH_RE.search(rel_path) or TEST_NAME_RE.search(module))
 
 
 def top_level_blocks(text: str):
@@ -92,13 +106,22 @@ def main() -> int:
     log = Path(sys.argv[2]).read_text(encoding="utf-8", errors="replace")
     log = re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", log)
     failures: dict[Path, set[str]] = {}
+    blocked: list[str] = []
     for match in ERROR_RE.finditer(log):
         bp_rel, module, missing = match.groups()
         bp = root / bp_rel
         if not bp.is_file():
             print(f"warning: {bp_rel} referenced by Soong log is missing", file=sys.stderr)
             continue
+        if not is_disposable_test_helper(bp_rel, module):
+            blocked.append(f'{module} ({bp_rel}) -> missing {missing}')
+            continue
         failures.setdefault(bp, set()).add(module)
+    if blocked:
+        print("refusing to prune non-test modules:", file=sys.stderr)
+        for item in sorted(set(blocked)):
+            print(f"  {item}", file=sys.stderr)
+        return 2
     if not failures:
         print("no undefined-module errors found")
         return 1
@@ -106,13 +129,13 @@ def main() -> int:
     for bp, names in sorted(failures.items()):
         removed = remove_modules(bp, names)
         for name in sorted(removed):
-            print(f"removed module {name} from {bp.relative_to(root)}")
+            print(f"removed test helper {name} from {bp.relative_to(root)}")
         left = names - set(removed)
         if left:
             print(f"error: could not remove {sorted(left)} from {bp}", file=sys.stderr)
             return 2
         total += len(removed)
-    print(f"removed {total} module(s)")
+    print(f"removed {total} test-helper module(s)")
     return 0
 
 
