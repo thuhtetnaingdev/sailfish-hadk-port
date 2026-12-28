@@ -29,17 +29,6 @@ bash "$GITHUB_WORKSPACE/port-repo/apply-frogger-patches.sh" "$SRC"
 
 python3 "$GITHUB_WORKSPACE/port-repo/scripts/enable-sdk-api-scopes.py" "$SRC/build/soong/java/sdk_library.go"
 
-# Keep test harness modules that other production or test modules reference:
-# Soong parses the entire tree even when the frogger product does not build
-# them. Only remove standalone benchmark and fuzz trees that are not referenced
-# elsewhere and have no product dependency.
-for path in \
-  packages/modules/DeviceLock/tests \
-  bionic/benchmarks \
-  tools/security/fuzzing; do
-  if [[ -e $path ]]; then rm -rf "$path"; fi
-done
-
 echo "=== Allow libhybris Android.mk files in Soong ==="
 python3 - <<'PYALLOW'
 from pathlib import Path
