@@ -61,6 +61,9 @@ def is_test_block(block: str) -> bool:
     if not match:
         return False
     name = match.group(1)
+    if name == "libgtest_prod_headers":
+        # Production header library; it is not a test module.
+        return False
     if re.search(r"non[-_]test", name, re.IGNORECASE):
         # e.g. fmtlib-non-test-defaults is the production configuration.
         return False
