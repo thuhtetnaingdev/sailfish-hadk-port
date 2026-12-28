@@ -1,0 +1,44 @@
+name: Probe tmate connectivity
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - name: Probe
+        run: |
+          set -u
+          archive=/tmp/tmate.tar.xz
+          time curl -fSL --retry 2 --max-time 90 -o "$archive" \
+            https://github.com/tmate-io/tmate/releases/download/2.4.0/tmate-2.4.0-static-linux-amd64.tar.xz
+          mkdir -p /tmp/tmate
+          tar -xJf "$archive" -C /tmp/tmate --strip-components=1
+          /tmp/tmate/tmate -V || true
+          echo "--- dns"
+          getent ahosts tmate.io || true
+          echo "--- tcp"
+          timeout 10 bash -c '</dev/null >/dev/tcp/tmate.io/22' && echo tcp22-open || echo tcp22-fail
+          timeout 10 bash -c '</dev/null >/dev/tcp/tmate.io/443' && echo tcp443-open || echo tcp443-fail
+          echo 'set +e' > /tmp/tmate.bashrc
+          echo "--- new-session"
+          timeout 45 /tmp/tmate/tmate -S /tmp/probe.sock -a /dev/null \
+            set-option -g default-command 'bash --rcfile /tmp/tmate.bashrc' \; new-session -d
+          echo "new-session rc=$?"
+          sleep 2
+          pgrep -af tmate || true
+          echo "--- wait-ready"
+          timeout 60 /tmp/tmate/tmate -S /tmp/probe.sock wait tmate-ready
+          echo "wait-ready rc=$?"
+          for opt in tmate_ssh tmate_web tmate_status; do
+            echo "--- $opt"
+            timeout 5 /tmp/tmate/tmate -S /tmp/probe.sock display -p "#{$opt}" || true
+          done
+          echo "--- client log"
+          find /tmp -maxdepth 2 -name '*tmate*' -ls 2>/dev/null | head -20
+          pkill -f /tmp/tmate/tmate || true
