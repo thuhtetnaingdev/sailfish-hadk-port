@@ -29,10 +29,10 @@ bash "$GITHUB_WORKSPACE/port-repo/apply-frogger-patches.sh" "$SRC"
 
 python3 "$GITHUB_WORKSPACE/port-repo/scripts/enable-sdk-api-scopes.py" "$SRC/build/soong/java/sdk_library.go"
 
-# The generic Trusty QEMU reference target needs the 12 GB android-emulator
-# prebuilt repository for files it packages. It is not part of frogger, so drop
-# the target tree rather than syncing that repository just for unused files.
-rm -rf device/generic/trusty
+# The generic Trusty QEMU reference targets need the 12 GB android-emulator
+# prebuilt repository for files they package. They are not part of frogger, so
+# drop these target trees rather than syncing that repository for unused files.
+rm -rf device/generic/trusty trusty/vendor/google/aosp
 
 echo "=== Allow libhybris Android.mk files in Soong ==="
 python3 - <<'PYALLOW'

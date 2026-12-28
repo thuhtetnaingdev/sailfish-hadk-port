@@ -20,7 +20,6 @@
   <remove-project name="platform/prebuilts/abi-dumps/ndk" optional="true" />
   <remove-project name="platform/prebuilts/abi-dumps/platform" optional="true" />
   <remove-project name="platform/prebuilts/asuite" optional="true" />
-  <remove-project name="platform/prebuilts/bundletool" optional="true" />
   <remove-project name="platform/prebuilts/remoteexecution-client" optional="true" />
   <remove-project name="platform/external/chromium-trace" optional="true" />
   <remove-project name="platform/external/arm-neon-tests" optional="true" />
