@@ -46,7 +46,10 @@ def is_test_block(block: str) -> bool:
     if "testonly: true" in block:
         return True
     match = re.search(r'name:\s*"([^"]+)"', block)
-    if match and re.search(r"(test|fuzz|gtest|benchmark)", match.group(1)):
+    if match and re.search(
+        r"(^|[-_])(test|tests|unittest|unittests|fuzz|fuzzer|gtest|benchmark|benchmarks)([-_]|$)",
+        match.group(1),
+    ):
         return True
     return False
 
