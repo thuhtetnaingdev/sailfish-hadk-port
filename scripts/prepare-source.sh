@@ -36,6 +36,7 @@ python3 "$GITHUB_WORKSPACE/port-repo/scripts/enable-sdk-api-scopes.py" "$SRC/bui
 # its script modules define the unsigned Trusty test VM images used by Virtualization.
 rm -rf device/generic/trusty
 python3 "$GITHUB_WORKSPACE/port-repo/scripts/patch-trusty-scripts.py" "$SRC"
+python3 "$GITHUB_WORKSPACE/port-repo/scripts/patch-art-run-tests.py" "$SRC"
 
 echo "=== Allow libhybris Android.mk files in Soong ==="
 python3 - <<'PYALLOW'
