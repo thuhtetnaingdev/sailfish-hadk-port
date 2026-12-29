@@ -27,6 +27,8 @@ bash hybris-patches/apply-patches.sh
 echo "=== Apply verified frogger build fixes ==="
 bash "$GITHUB_WORKSPACE/port-repo/apply-frogger-patches.sh" "$SRC"
 
+python3 "$GITHUB_WORKSPACE/port-repo/scripts/patch-libhybris-android16.py" "$SRC"
+
 python3 "$GITHUB_WORKSPACE/port-repo/scripts/enable-sdk-api-scopes.py" "$SRC/build/soong/java/sdk_library.go"
 
 # The generic Trusty QEMU reference target needs the 12 GB android-emulator
