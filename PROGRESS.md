@@ -1,6 +1,6 @@
 # Port progress
 
-Last updated: 2026-12-29 05:40 UTC
+Last updated: 2026-12-30 14:01 UTC
 
 ## Goal
 
@@ -24,22 +24,25 @@ Builds run only in GitHub Actions. The phone remains untouched: no flashing, wip
   - media feature flags defined before first use, removing the stale `libmedialogservice` dependency;
   - corrected `LOCAL_STATIC_LIBRARIES` for the input compatibility layer and its test.
 - Verified that the Soong build graph passes (`m nothing`) and reaches the Kati/Make graph stage.
-- Latest pushed commit: `c6df8e2` (`Fix libhybris Android 16 version checks and missing compat dependencies`).
+- Diagnosed stage 1 run `52456195012` (commit `c6df8e2`): the Kati graph failed only because the `webview` PRODUCT_PACKAGE had been removed from the manifest, and droidmedia/hybris-boot still compared the non-numeric `PLATFORM_VERSION=Baklava`.
+- Restored the LineageOS WebView patches and arm/arm64 prebuilt projects in `local_manifests/frogger.xml`.
+- Added `scripts/patch-hybris-android16.py` to normalize Android 16 version checks in `external/droidmedia` and `hybris/hybris-boot`, and to skip the obsolete audioflingerglue target when its project is absent.
+- Latest pushed commit: `1dbd832` (`Fix Android 16 version checks in droidmedia and hybris-boot, restore webview`).
 
 ## In progress
 
-- Stage 1 CI run `52456195012` was dispatched for commit `c6df8e2`.
-- As of the timestamp above, the run is in the source sync step. It will then apply patches, run the Soong graph check, attempt `hybris-hal droidmedia`, and build Android partition images if time remains.
+- Stage 1 CI run `52765252241` was dispatched for commit `1dbd832`.
+- As of the timestamp above, the run is in progress. It will sync sources, apply patches, run the Soong/Kati graph check (`m nothing`), attempt `hybris-hal droidmedia`, and build Android partition images if time remains.
 
 ## Not finished yet
 
-- No successful `hybris-hal` or `droidmedia` build yet. The latest libhybris fixes still need CI verification and possible compiler fixes.
+- No successful `hybris-hal` or `droidmedia` build yet. The latest WebView and Android 16 version fixes still need CI verification and possible compiler fixes.
 - No Sailfish OS or HAL artifacts exist yet, and no GitHub release has been published.
 - Android partition image build, stage 1 packaging and the stage 2 Sailfish image build are still pending.
 - Installing anything on the phone requires a separate explicit approval.
 
 ## Next steps
 
-1. Watch stage 1 run `52456195012`.
+1. Watch stage 1 run `52765252241`.
 2. If it fails, inspect the first real Kati or compiler error, fix the root cause, push, and rerun.
 3. When `hybris-hal` and `droidmedia` succeed, verify the artifacts and continue with the partition images and the Sailfish image stage.
