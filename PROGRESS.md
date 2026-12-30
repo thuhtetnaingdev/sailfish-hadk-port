@@ -1,6 +1,6 @@
 # Port progress
 
-Last updated: 2026-12-30 19:03 UTC
+Last updated: 2026-12-30 19:21 UTC
 
 ## Goal
 
@@ -31,11 +31,14 @@ Builds run only in GitHub Actions. The phone remains untouched: no flashing, wip
 - Diagnosed the run `52790773690` failure: Android 16 `plat_sepolicy_genfs_202604.cil` labels `/class/typec` as `sysfs_typec`, conflicting with the Qualcomm vendor `genfscon sysfs /class/typec` rule in `device/qcom/sepolicy_vndr/sm8650/generic/vendor/common/genfs_contexts`.
 - Extended `scripts/patch-qcom-sepolicy.py` to drop the duplicate Qualcomm `/class/typec` genfscon while keeping `/class/typec/usbc0`.
 - Updated the stage 1 workflow to save `out/` state after build failures, so future reruns can resume with `state_tag=state-frogger-<run id>`.
-- Latest pushed commit: `bfcd79d` (`Remove duplicate Qualcomm /class/typec genfscon mapping for Android 16`).
+- Made apt operations resilient to slow Ubuntu mirrors with 25-minute per-attempt timeouts and retry settings.
+- Latest pushed commit: `79c6559` (`Allow apt operations more time on slow Ubuntu mirrors`).
 
 ## In progress
 
-- Stage 1 CI run `52818849872` was dispatched for commit `bfcd79d`.
+- Run `52818849872` failed during dependency installation because all three apt-get install attempts hit the 300-second timeout on a slow Ubuntu mirror; no source sync or build ran.
+- Increased apt timeouts and retries in `scripts/install-deps.sh` (`79c6559`).
+- Stage 1 CI run `52822126106` was dispatched for commit `79c6559`.
 - As of the timestamp above, the run is in progress. It will sync sources, apply patches, run `m nothing`, build `hybris-hal droidmedia`, and build Android partition images if time remains.
 
 ## Not finished yet
@@ -47,6 +50,6 @@ Builds run only in GitHub Actions. The phone remains untouched: no flashing, wip
 
 ## Next steps
 
-1. Watch stage 1 run `52818849872`.
+1. Watch stage 1 run `52822126106`.
 2. If it fails, use the saved `state-frogger-<run id>` release when resuming, inspect the first real error, fix the root cause, push, and rerun with `state_tag`.
 3. When `hybris-hal` and `droidmedia` succeed, verify the artifacts and continue with the partition images and the Sailfish image stage.
