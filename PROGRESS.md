@@ -1,6 +1,6 @@
 # Port progress
 
-Last updated: 2026-12-30 14:01 UTC
+Last updated: 2026-12-30 16:23 UTC
 
 ## Goal
 
@@ -23,26 +23,27 @@ Builds run only in GitHub Actions. The phone remains untouched: no flashing, wip
   - numeric Android version checks instead of the `Baklava` codename;
   - media feature flags defined before first use, removing the stale `libmedialogservice` dependency;
   - corrected `LOCAL_STATIC_LIBRARIES` for the input compatibility layer and its test.
-- Verified that the Soong build graph passes (`m nothing`) and reaches the Kati/Make graph stage.
-- Diagnosed stage 1 run `52456195012` (commit `c6df8e2`): the Kati graph failed only because the `webview` PRODUCT_PACKAGE had been removed from the manifest, and droidmedia/hybris-boot still compared the non-numeric `PLATFORM_VERSION=Baklava`.
 - Restored the LineageOS WebView patches and arm/arm64 prebuilt projects in `local_manifests/frogger.xml`.
-- Added `scripts/patch-hybris-android16.py` to normalize Android 16 version checks in `external/droidmedia` and `hybris/hybris-boot`, and to skip the obsolete audioflingerglue target when its project is absent.
-- Latest pushed commit: `1dbd832` (`Fix Android 16 version checks in droidmedia and hybris-boot, restore webview`).
+- Added `scripts/patch-hybris-android16.py` to normalize Android 16 version checks in `external/droidmedia` and `hybris/hybris-boot`, skip the obsolete audioflingerglue target when absent, and resolve host `xmllint`.
+- Verified stage 1 run `52765252241` (commit `1dbd832`): `m nothing`, the Kati/Make graph and expat/Soong configuration all passed, and the build ran `hybris-hal droidmedia` for 1 h 22 min to 56% (21,212/37,810 actions).
+- Diagnosed the run `52765252241` failure: Android 16 `neverallow dumpstate vold:binder call` triggered by `device/qcom/sepolicy/generic/private/dumpstate.te`.
+- Added `scripts/patch-qcom-sepolicy.py` to drop that conflicting Qualcomm allow; the platform already provides the matching `dontaudit`.
+- Latest pushed commit: `3db076a` (`Drop Android 16 neverallowed dumpstate-to-vold rule and fix hybris xmllint lookup`).
 
 ## In progress
 
-- Stage 1 CI run `52765252241` was dispatched for commit `1dbd832`.
-- As of the timestamp above, the run is in progress. It will sync sources, apply patches, run the Soong/Kati graph check (`m nothing`), attempt `hybris-hal droidmedia`, and build Android partition images if time remains.
+- Stage 1 CI run `52790773690` was dispatched for commit `3db076a`.
+- As of the timestamp above, the run is in progress. It will sync sources, apply patches, run `m nothing`, build `hybris-hal droidmedia`, and build Android partition images if time remains.
 
 ## Not finished yet
 
-- No successful `hybris-hal` or `droidmedia` build yet. The latest WebView and Android 16 version fixes still need CI verification and possible compiler fixes.
+- No successful `hybris-hal` or `droidmedia` build yet; the latest sepolicy fix needs CI verification and possible further compiler fixes.
 - No Sailfish OS or HAL artifacts exist yet, and no GitHub release has been published.
 - Android partition image build, stage 1 packaging and the stage 2 Sailfish image build are still pending.
 - Installing anything on the phone requires a separate explicit approval.
 
 ## Next steps
 
-1. Watch stage 1 run `52765252241`.
-2. If it fails, inspect the first real Kati or compiler error, fix the root cause, push, and rerun.
+1. Watch stage 1 run `52790773690`.
+2. If it fails, inspect the first real compiler or policy error, fix the root cause, push, and rerun.
 3. When `hybris-hal` and `droidmedia` succeed, verify the artifacts and continue with the partition images and the Sailfish image stage.
