@@ -69,6 +69,21 @@ audioflingerglue: $(shell external/audioflingerglue/detect_build_targets.sh $(PO
 endif
 """,
     )
+    # Android 16 doesn't build a host xmllint into out/ for this target graph;
+    # use the installed xmllint from PATH so battery capacity is still read.
+    replace_exact(
+        hybris_boot,
+        """ifeq ($(strip $(PROVIDE_POWER_PROFILE)),1)
+ifndef XMLLINT
+XMLLINT := xmllint
+endif
+""",
+        """ifeq ($(strip $(PROVIDE_POWER_PROFILE)),1)
+ifeq ($(wildcard $(XMLLINT)),)
+XMLLINT := $(shell command -v xmllint 2>/dev/null || echo xmllint)
+endif
+""",
+    )
 
 
 if __name__ == "__main__":

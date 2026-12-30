@@ -29,6 +29,7 @@ bash "$GITHUB_WORKSPACE/port-repo/apply-frogger-patches.sh" "$SRC"
 
 python3 "$GITHUB_WORKSPACE/port-repo/scripts/patch-libhybris-android16.py" "$SRC"
 python3 "$GITHUB_WORKSPACE/port-repo/scripts/patch-hybris-android16.py" "$SRC"
+python3 "$GITHUB_WORKSPACE/port-repo/scripts/patch-qcom-sepolicy.py" "$SRC"
 
 python3 "$GITHUB_WORKSPACE/port-repo/scripts/enable-sdk-api-scopes.py" "$SRC/build/soong/java/sdk_library.go"
 
