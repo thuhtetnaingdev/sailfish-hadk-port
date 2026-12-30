@@ -1,6 +1,6 @@
 # Port progress
 
-Last updated: 2026-12-30 16:23 UTC
+Last updated: 2026-12-30 19:03 UTC
 
 ## Goal
 
@@ -26,24 +26,27 @@ Builds run only in GitHub Actions. The phone remains untouched: no flashing, wip
 - Restored the LineageOS WebView patches and arm/arm64 prebuilt projects in `local_manifests/frogger.xml`.
 - Added `scripts/patch-hybris-android16.py` to normalize Android 16 version checks in `external/droidmedia` and `hybris/hybris-boot`, skip the obsolete audioflingerglue target when absent, and resolve host `xmllint`.
 - Verified stage 1 run `52765252241` (commit `1dbd832`): `m nothing`, the Kati/Make graph and expat/Soong configuration all passed, and the build ran `hybris-hal droidmedia` for 1 h 22 min to 56% (21,212/37,810 actions).
-- Diagnosed the run `52765252241` failure: Android 16 `neverallow dumpstate vold:binder call` triggered by `device/qcom/sepolicy/generic/private/dumpstate.te`.
-- Added `scripts/patch-qcom-sepolicy.py` to drop that conflicting Qualcomm allow; the platform already provides the matching `dontaudit`.
-- Latest pushed commit: `3db076a` (`Drop Android 16 neverallowed dumpstate-to-vold rule and fix hybris xmllint lookup`).
+- Fixed the run `52765252241` failure: Android 16 `neverallow dumpstate vold:binder call` triggered by `device/qcom/sepolicy/generic/private/dumpstate.te`, removed with `scripts/patch-qcom-sepolicy.py`.
+- Verified stage 1 run `52790773690` (commit `3db076a`): passed Soong/Kati and built 84% (31,970/37,763 actions) of `hybris-hal droidmedia`, including the previous sepolicy neverallow.
+- Diagnosed the run `52790773690` failure: Android 16 `plat_sepolicy_genfs_202604.cil` labels `/class/typec` as `sysfs_typec`, conflicting with the Qualcomm vendor `genfscon sysfs /class/typec` rule in `device/qcom/sepolicy_vndr/sm8650/generic/vendor/common/genfs_contexts`.
+- Extended `scripts/patch-qcom-sepolicy.py` to drop the duplicate Qualcomm `/class/typec` genfscon while keeping `/class/typec/usbc0`.
+- Updated the stage 1 workflow to save `out/` state after build failures, so future reruns can resume with `state_tag=state-frogger-<run id>`.
+- Latest pushed commit: `bfcd79d` (`Remove duplicate Qualcomm /class/typec genfscon mapping for Android 16`).
 
 ## In progress
 
-- Stage 1 CI run `52790773690` was dispatched for commit `3db076a`.
+- Stage 1 CI run `52818849872` was dispatched for commit `bfcd79d`.
 - As of the timestamp above, the run is in progress. It will sync sources, apply patches, run `m nothing`, build `hybris-hal droidmedia`, and build Android partition images if time remains.
 
 ## Not finished yet
 
-- No successful `hybris-hal` or `droidmedia` build yet; the latest sepolicy fix needs CI verification and possible further compiler fixes.
+- No successful `hybris-hal` or `droidmedia` build yet; the latest `/class/typec` genfs conflict fix needs CI verification and possible further compiler fixes.
 - No Sailfish OS or HAL artifacts exist yet, and no GitHub release has been published.
 - Android partition image build, stage 1 packaging and the stage 2 Sailfish image build are still pending.
 - Installing anything on the phone requires a separate explicit approval.
 
 ## Next steps
 
-1. Watch stage 1 run `52790773690`.
-2. If it fails, inspect the first real compiler or policy error, fix the root cause, push, and rerun.
+1. Watch stage 1 run `52818849872`.
+2. If it fails, use the saved `state-frogger-<run id>` release when resuming, inspect the first real error, fix the root cause, push, and rerun with `state_tag`.
 3. When `hybris-hal` and `droidmedia` succeed, verify the artifacts and continue with the partition images and the Sailfish image stage.
