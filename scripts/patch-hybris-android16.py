@@ -1,0 +1,75 @@
+#!/usr/bin/env python3
+"""Make droidmedia and hybris-boot understand Android 16.
+
+On Android 16 PLATFORM_VERSION is the codename "Baklava" instead of a numeric
+release. Both projects feed PLATFORM_VERSION into shell `test` comparisons, so
+every version check errors and selects the wrong legacy branch. Normalize the
+codename to a numeric version before those checks. Also skip the obsolete
+audioflingerglue target when its project is not part of the hybris manifest.
+"""
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+
+def replace_exact(path: Path, old: str, new: str) -> None:
+    text = path.read_text(encoding="utf-8")
+    if new in text:
+        print(f"already patched {path}")
+        return
+    if old not in text:
+        raise SystemExit(f"expected text not found in {path}:\n{old}")
+    if text.count(old) != 1:
+        raise SystemExit(f"expected text occurs more than once in {path}:\n{old}")
+    path.write_text(text.replace(old, new, 1), encoding="utf-8")
+    print(f"patched {path}")
+
+
+def main() -> None:
+    root = Path(sys.argv[1] if len(sys.argv) > 1 else ".")
+
+    replace_exact(
+        root / "external/droidmedia/Android.mk",
+        """ANDROID_MAJOR = $(shell echo $(PLATFORM_VERSION) | cut -d . -f 1)
+ANDROID_MINOR = $(shell echo $(PLATFORM_VERSION) | cut -d . -f 2)
+ANDROID_MICRO = $(shell echo $(PLATFORM_VERSION) | cut -d . -f 3)
+""",
+        """# Android 16 reports PLATFORM_VERSION=Baklava; the checks below need numbers.
+DROIDMEDIA_PLATFORM_VERSION := $(PLATFORM_VERSION)
+ifeq ($(DROIDMEDIA_PLATFORM_VERSION),Baklava)
+DROIDMEDIA_PLATFORM_VERSION := 16.0.0
+endif
+ANDROID_MAJOR = $(shell echo $(DROIDMEDIA_PLATFORM_VERSION) | cut -d . -f 1)
+ANDROID_MINOR = $(shell echo $(DROIDMEDIA_PLATFORM_VERSION) | cut -d . -f 2)
+ANDROID_MICRO = $(shell echo $(DROIDMEDIA_PLATFORM_VERSION) | cut -d . -f 3)
+""",
+    )
+
+    hybris_boot = root / "hybris/hybris-boot/Android.mk"
+    replace_exact(
+        hybris_boot,
+        """ANDROID_VERSION_MAJOR := $(word 1, $(subst ., , $(PLATFORM_VERSION)))
+ANDROID_VERSION_MINOR := $(word 2, $(subst ., , $(PLATFORM_VERSION)))
+""",
+        """# Android 16 reports PLATFORM_VERSION=Baklava; the checks below need numbers.
+HYBRIS_PLATFORM_VERSION := $(PLATFORM_VERSION)
+ifeq ($(HYBRIS_PLATFORM_VERSION),Baklava)
+HYBRIS_PLATFORM_VERSION := 16.0
+endif
+ANDROID_VERSION_MAJOR := $(word 1, $(subst ., , $(HYBRIS_PLATFORM_VERSION)))
+ANDROID_VERSION_MINOR := $(word 2, $(subst ., , $(HYBRIS_PLATFORM_VERSION)))
+""",
+    )
+    replace_exact(
+        hybris_boot,
+        "audioflingerglue: $(shell external/audioflingerglue/detect_build_targets.sh $(PORT_ARCH) $(TARGET_ARCH))\n",
+        """ifneq (,$(wildcard external/audioflingerglue/detect_build_targets.sh))
+audioflingerglue: $(shell external/audioflingerglue/detect_build_targets.sh $(PORT_ARCH) $(TARGET_ARCH))
+endif
+""",
+    )
+
+
+if __name__ == "__main__":
+    main()

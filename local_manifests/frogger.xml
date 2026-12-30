@@ -11,9 +11,8 @@
   <!-- Remove large projects that are not needed for the HADK HAL build. -->
   <remove-project name="platform/prebuilts/android-emulator" optional="true" />
   <remove-project name="platform/prebuilts/qemu-kernel" optional="true" />
-  <remove-project name="LineageOS/android_external_chromium-webview_patches" optional="true" />
-  <remove-project name="LineageOS/android_external_chromium-webview_prebuilt_arm" optional="true" />
-  <remove-project name="LineageOS/android_external_chromium-webview_prebuilt_arm64" optional="true" />
+  <!-- Keep the LineageOS WebView patches and arm/arm64 prebuilts: webview is
+       in PRODUCT_PACKAGES. The x86 prebuilts are disabled upstream too. -->
   <remove-project name="LineageOS/android_external_chromium-webview_prebuilt_x86" optional="true" />
   <remove-project name="LineageOS/android_external_chromium-webview_prebuilt_x86_64" optional="true" />
   <remove-project name="device/google/vrservices" optional="true" />
