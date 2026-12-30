@@ -2,11 +2,20 @@
 # Host packages for the HADK Android 16 build on ubuntu-24.04.
 set -euo pipefail
 
-APT_OPTS=(-o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 -o Acquire::Retries=3)
+APT_OPTS=(
+  -o Acquire::http::Timeout=60
+  -o Acquire::https::Timeout=60
+  -o Acquire::Retries=5
+  -o DPkg::Lock::Timeout=300
+)
+APT_TIMEOUT=${APT_TIMEOUT:-1500}
 apt_retry() {
   local attempt
   for attempt in 1 2 3; do
-    if timeout 300 sudo apt-get "${APT_OPTS[@]}" "$@"; then return 0; fi
+    if timeout --kill-after=30 "$APT_TIMEOUT" sudo -E DEBIAN_FRONTEND=noninteractive \
+         apt-get "${APT_OPTS[@]}" "$@"; then
+      return 0
+    fi
     echo "apt-get $* failed or timed out (attempt $attempt/3)" >&2
     sleep $((attempt * 10))
   done
