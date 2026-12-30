@@ -111,6 +111,15 @@ jobs:
           bash "$GITHUB_WORKSPACE/port-repo/scripts/state.sh" save
           bash "$GITHUB_WORKSPACE/port-repo/scripts/state.sh" next
 
+      - name: Save state after failed build
+        if: failure() && steps.build.outcome == 'failure' && steps.build.outputs.result != 'timeout'
+        run: |
+          tag="state-${DEVICE}-${GITHUB_RUN_ID}"
+          find "$SRC" -mindepth 1 -maxdepth 1 ! -name out -exec rm -rf {} +
+          bash "$GITHUB_WORKSPACE/port-repo/scripts/state.sh" save
+          echo "$tag" > /build/evidence/failed-state-tag.txt
+          echo "Saved failed build state release: $tag" >> "$GITHUB_STEP_SUMMARY"
+
       - name: Package stage 1 output
         if: steps.build.outputs.result == 'done'
         run: bash "$GITHUB_WORKSPACE/port-repo/scripts/package-stage1.sh"
