@@ -26,6 +26,75 @@ def replace_exact(path: Path, old: str, new: str) -> None:
     print(f"patched {path}")
 
 
+def patch_droidmedia_services(root: Path) -> None:
+    services_h = root / "external/droidmedia/services/services_16_0_0.h"
+    text = services_h.read_text(encoding="utf-8")
+    old_sig = "    status_t setTransactionState(TransactionState&&) {\n"
+    new_sig = "    status_t setTransactionState(TransactionState&&, const sp<IBinder>&) {\n"
+    if old_sig in text:
+        text = text.replace(old_sig, new_sig, 1)
+    elif new_sig not in text:
+        raise SystemExit(f"setTransactionState signature not found in {services_h}")
+
+    start = "#include <processinfo/IProcessInfoService.h>\n"
+    end = "#include <batterystats/IBatteryStats.h>\n"
+    if start in text:
+        block_start = text.index(start)
+        block_end = text.index(end, block_start)
+        replacement = """#include <android/os/IProcessInfoService.h>
+#include <android/os/BnProcessInfoService.h>
+
+class FakeProcessInfoService : public BinderService<FakeProcessInfoService>,
+                               public android::os::BnProcessInfoService
+{
+public:
+    static char const *getServiceName() {
+        return "processinfo";
+    }
+
+    ::android::binder::Status getProcessStatesFromPids(
+            const ::std::vector<int32_t>& pids,
+            ::std::vector<int32_t>* states) override {
+        states->assign(pids.size(), 0);
+        return ::android::binder::Status::ok();
+    }
+
+    ::android::binder::Status getProcessStatesAndOomScoresFromPids(
+            const ::std::vector<int32_t>& pids,
+            ::std::vector<int32_t>* states,
+            ::std::vector<int32_t>* scores) override {
+        states->assign(pids.size(), 0);
+        scores->assign(pids.size(), 0);
+        return ::android::binder::Status::ok();
+    }
+};
+
+"""
+        text = text[:block_start] + replacement + text[block_end:]
+    elif "#include <android/os/BnProcessInfoService.h>" not in text:
+        raise SystemExit(f"processinfo block not found in {services_h}")
+    services_h.write_text(text, encoding="utf-8")
+    print(f"patched {services_h}")
+
+    android_mk = root / "external/droidmedia/Android.mk"
+    mk = android_mk.read_text(encoding="utf-8")
+    for module in ("minimediaservice", "minisfservice", "libminisf"):
+        marker = f"LOCAL_MODULE := {module}\n"
+        snippet = (
+            "ifeq ($(shell test $(ANDROID_MAJOR) -ge 16 && echo true),true)\n"
+            "LOCAL_STATIC_LIBRARIES += process_info_service_aidl-cpp\n"
+            "endif\n"
+        )
+        if marker not in mk:
+            raise SystemExit(f"module marker not found in {android_mk}: {module}")
+        full = snippet + marker
+        if full not in mk:
+            idx = mk.index(marker)
+            mk = mk[:idx] + snippet + mk[idx:]
+    android_mk.write_text(mk, encoding="utf-8")
+    print(f"patched {android_mk}")
+
+
 def main() -> None:
     root = Path(sys.argv[1] if len(sys.argv) > 1 else ".")
 
@@ -111,6 +180,8 @@ endif
 \t\t\t\t\t     );
 """,
     )
+
+    patch_droidmedia_services(root)
 
     hybris_boot = root / "hybris/hybris-boot/Android.mk"
     replace_exact(
