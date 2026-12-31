@@ -249,6 +249,76 @@ public:
     print(f"patched {android_mk}")
 
 
+def patch_art_hybris_tls(root: Path) -> None:
+    """ART's Bionic fast TLS slot is disabled by the hybris bionic patch.
+
+    The HADK bionic TLS patch intentionally leaves TLS_SLOT_ART_THREAD_SELF
+    empty to free the slot for libhybris, so ART must use its portable
+    pthread_key path on Bionic too.
+    """
+    thread_current = root / "art/runtime/thread-current-inl.h"
+    replace_exact(
+        thread_current,
+        """#ifdef __BIONIC__
+    void* thread = __get_tls()[TLS_SLOT_ART_THREAD_SELF];
+#else
+    Thread* thread = Thread::self_tls_;
+#endif
+""",
+        """    void* thread = pthread_getspecific(Thread::pthread_key_self_);
+""",
+    )
+
+    thread_cc = root / "art/runtime/thread.cc"
+    replace_exact(
+        thread_cc,
+        """#ifdef __BIONIC__
+  __get_tls()[TLS_SLOT_ART_THREAD_SELF] = this;
+#else
+  CHECK_PTHREAD_CALL(pthread_setspecific, (Thread::pthread_key_self_, this), "attach self");
+  Thread::self_tls_ = this;
+#endif
+""",
+        """  CHECK_PTHREAD_CALL(pthread_setspecific, (Thread::pthread_key_self_, this), "attach self");
+#ifndef __BIONIC__
+  Thread::self_tls_ = this;
+#endif
+""",
+    )
+    replace_exact(
+        thread_cc,
+        """#ifdef __BIONIC__
+    __get_tls()[TLS_SLOT_ART_THREAD_SELF] = self;
+#else
+    CHECK_PTHREAD_CALL(pthread_setspecific, (Thread::pthread_key_self_, self), "reattach self");
+    Thread::self_tls_ = self;
+#endif
+""",
+        """    CHECK_PTHREAD_CALL(pthread_setspecific, (Thread::pthread_key_self_, self), "reattach self");
+#ifndef __BIONIC__
+    Thread::self_tls_ = self;
+#endif
+""",
+    )
+
+    thread_list = root / "art/runtime/thread_list.cc"
+    replace_exact(
+        thread_list,
+        """#ifdef __BIONIC__
+  __get_tls()[TLS_SLOT_ART_THREAD_SELF] = nullptr;
+#else
+  CHECK_PTHREAD_CALL(pthread_setspecific, (Thread::pthread_key_self_, nullptr), "detach self");
+  Thread::self_tls_ = nullptr;
+#endif
+""",
+        """  CHECK_PTHREAD_CALL(pthread_setspecific, (Thread::pthread_key_self_, nullptr), "detach self");
+#ifndef __BIONIC__
+  Thread::self_tls_ = nullptr;
+#endif
+""",
+    )
+
+
 def main() -> None:
     root = Path(sys.argv[1] if len(sys.argv) > 1 else ".")
 
@@ -352,6 +422,7 @@ endif
     )
 
     patch_droidmedia_services(root)
+    patch_art_hybris_tls(root)
 
     hybris_boot = root / "hybris/hybris-boot/Android.mk"
     replace_exact(
@@ -389,9 +460,9 @@ endif
 BATTERY_CAPACITY := $(shell $(XMLLINT) --xpath 'string(/device[@name="Android"]/item[@name="battery.capacity"])' $(POWER_PROFILE))
 """,
         """ifeq ($(strip $(PROVIDE_POWER_PROFILE)),1)
-HYBRIS_XMLLINT := $(XMLLINT)
-ifeq ($(wildcard $(HYBRIS_XMLLINT)),)
-HYBRIS_XMLLINT := $(shell command -v xmllint 2>/dev/null || echo xmllint)
+HYBRIS_XMLLINT := $(firstword $(wildcard /usr/bin/xmllint /bin/xmllint))
+ifeq ($(strip $(HYBRIS_XMLLINT)),)
+HYBRIS_XMLLINT := xmllint
 endif
 
 BATTERY_CAPACITY := $(shell $(HYBRIS_XMLLINT) --xpath 'string(/device[@name="Android"]/item[@name="battery.capacity"])' $(POWER_PROFILE))
