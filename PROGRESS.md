@@ -1,6 +1,6 @@
 # Port progress
 
-Last updated: 2026-12-31 11:12 UTC
+Last updated: 2026-12-31 16:20 UTC
 
 ## Goal
 
@@ -36,22 +36,20 @@ Builds run only in GitHub Actions. The phone remains untouched: no flashing, wip
 
 ## In progress
 
-- Run `52934212656` restored state, completed `hybris-hal droidmedia` successfully, and moved on to the Android partition-image graph (`systemimage`, `vendorimage`, `productimage`, `systemextimage`, `odmimage`, `vendor_dlkmimage`, `system_dlkmimage`, 112,086 actions). It reached 19% (21,863 actions) and failed in ART because the HADK bionic TLS patch disables `TLS_SLOT_ART_THREAD_SELF`.
-- Fixed earlier droidmedia/Android 16 QPR2 issues: linked `libcameracompatbilityinfo` into `libdroidmedia`, added `com.android.window.flags.window-aconfig_flags_c_lib` to `minimediaservice`, and preserved global `XMLLINT`.
-- Patched `art/runtime/thread-current-inl.h`, `thread.cc` and `thread_list.cc` to use the pthread TLS-key path on Bionic so ART compiles with the hybris bionic TLS layout; also fixed the private `HYBRIS_XMLLINT` lookup to avoid the PATH-tool wrapper.
-- The failed run saved build state as release `state-frogger-52934212656` (7 assets, ~9 GB).
-- Stage 1 CI run `52953907594` was dispatched for commit `8e1f782` with `state_tag=state-frogger-52934212656` to resume the partition-image build.
-- As of the timestamp above, the resumed run is queued/in progress.
+- `hybris-hal droidmedia` completed successfully in run `52953907594` (commit `8e1f782`).
+- The Android partition-image graph (`systemimage`, `vendorimage`, `productimage`, `systemextimage`, `odmimage`, `vendor_dlkmimage`, `system_dlkmimage`) reached 52% in that run (47,787 / 90,295 remaining actions after the earlier 21,863), then the relay budget expired.
+- State was saved as release `state-frogger-52953907594` (13 assets, ~20.4 GB) and relay stage 2 was queued automatically as run `52998134180`.
+- As of the timestamp above, the relay run is in progress restoring the saved state and continuing the partition-image build.
 
 ## Not finished yet
 
 - `hybris-hal` and `droidmedia` now build successfully; Android partition images are still in progress.
-- No Sailfish OS or HAL artifacts exist yet, and no GitHub release has been published.
+- HAL is built; no Stage 1 packaged release or Sailfish OS flashable release has been published yet.
 - Android partition image build, stage 1 packaging and the stage 2 Sailfish image build are still pending.
 - Installing anything on the phone requires a separate explicit approval.
 
 ## Next steps
 
-1. Watch resumed stage 1 run `52953907594` and continue fixing any partition-image or Stage 2 errors.
+1. Watch relay run `52998134180` to finish the partition images and Stage 1 packaging.
 2. If it fails, use the saved `state-frogger-<run id>` release when resuming, inspect the first real error, fix the root cause, push, and rerun with `state_tag`.
 3. When `hybris-hal` and `droidmedia` succeed, verify the artifacts and continue with the partition images and the Sailfish image stage.
