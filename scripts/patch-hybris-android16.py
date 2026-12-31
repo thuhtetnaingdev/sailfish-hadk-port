@@ -91,6 +91,160 @@ public:
         if full not in mk:
             idx = mk.index(marker)
             mk = mk[:idx] + snippet + mk[idx:]
+    replace_exact(
+        services_h,
+        """    virtual status_t logFgsApiStateChanged(int32_t apiType, int32_t state, int32_t appUid,
+                                           int32_t appPid) {
+        return BAD_VALUE;
+    };
+};
+""",
+        """    virtual status_t logFgsApiStateChanged(int32_t apiType, int32_t state, int32_t appUid,
+                                           int32_t appPid) {
+        return BAD_VALUE;
+    };
+
+    virtual status_t registerProcessObserver(const sp<android::app::IProcessObserver>&) override {
+        return NO_ERROR;
+    }
+
+    virtual status_t unregisterProcessObserver(const sp<android::app::IProcessObserver>&) override {
+        return NO_ERROR;
+    }
+
+    virtual status_t getRunningAppProcesses(std::vector<android::app::RunningAppProcessInfo>*) override {
+        return NO_ERROR;
+    }
+};
+""",
+    )
+    replace_exact(
+        services_h,
+        """    binder::Status getStagedApexInfos(::std::vector<content::pm::StagedApexInfo>* _aidl_return) override {
+        return binder::Status::ok();
+    }
+};
+""",
+        """    binder::Status getStagedApexInfos(::std::vector<content::pm::StagedApexInfo>* _aidl_return) override {
+        return binder::Status::ok();
+    }
+
+    binder::Status getPackageInfoWithSigningInfo(
+            const String16&, int32_t,
+            ::std::optional<content::pm::PackageInfoNative>* _aidl_return) override {
+        _aidl_return->reset();
+        return binder::Status::ok();
+    }
+
+    binder::Status getPackageInfoWithSigningInfoForUid(
+            int32_t,
+            ::std::optional<::std::vector<::std::optional<content::pm::PackageInfoNative>>>* _aidl_return) override {
+        _aidl_return->reset();
+        return binder::Status::ok();
+    }
+
+    binder::Status checkPermission(const String16&, const String16&, int32_t,
+                                   int32_t* _aidl_return) override {
+        *_aidl_return = 0;
+        return binder::Status::ok();
+    }
+};
+""",
+    )
+
+    audio_h = root / "external/droidmedia/services/audiopolicy/audiopolicy_16_0_0.h"
+    replace_exact(
+        audio_h,
+        """    ::binder::Status startOutput(int32_t portId) override {
+        return ::binder::Status::ok();
+    }
+""",
+        """    ::binder::Status startOutput(int32_t portId,
+                                 media::StartOutputResponse* _aidl_return) override {
+        _aidl_return->volume = 1.0f;
+        _aidl_return->muted = false;
+        return ::binder::Status::ok();
+    }
+""",
+    )
+    replace_exact(
+        audio_h,
+        """    ::binder::Status releaseOutput(int32_t portId) override {
+        return ::binder::Status::ok();
+    }
+""",
+        """    ::binder::Status releaseOutput(int32_t portId) override {
+        return ::binder::Status::ok();
+    }
+    ::binder::Status forceReleaseDirectOutput(int32_t output) override {
+        return ::binder::Status::ok();
+    }
+""",
+    )
+    replace_exact(
+        audio_h,
+        """    ::binder::Status getMaxVolumeIndexForAttributes(const media::audio::common::AudioAttributes &,
+                                                    int32_t *index) override {
+        return ::binder::Status::ok();
+    }
+
+    ::binder::Status getStrategyForStream""",
+        """    ::binder::Status getMaxVolumeIndexForAttributes(const media::audio::common::AudioAttributes &,
+                                                    int32_t *index) override {
+        return ::binder::Status::ok();
+    }
+
+    ::binder::Status setVolumeIndexForGroup(
+            int32_t, const media::audio::common::AudioDeviceDescription&,
+            int32_t, bool) override {
+        return ::binder::Status::ok();
+    }
+    ::binder::Status getVolumeIndexForGroup(
+            int32_t, const media::audio::common::AudioDeviceDescription&,
+            int32_t* _aidl_return) override {
+        *_aidl_return = 0;
+        return ::binder::Status::ok();
+    }
+    ::binder::Status getMaxVolumeIndexForGroup(int32_t, int32_t* _aidl_return) override {
+        *_aidl_return = 0;
+        return ::binder::Status::ok();
+    }
+    ::binder::Status getMinVolumeIndexForGroup(int32_t, int32_t* _aidl_return) override {
+        *_aidl_return = 0;
+        return ::binder::Status::ok();
+    }
+    ::binder::Status setMaxVolumeIndexForGroup(int32_t, int32_t) override {
+        return ::binder::Status::ok();
+    }
+    ::binder::Status setMinVolumeIndexForGroup(int32_t, int32_t) override {
+        return ::binder::Status::ok();
+    }
+
+    ::binder::Status getStrategyForStream""",
+    )
+    replace_exact(
+        audio_h,
+        """    ::binder::Status setEnableHardening(bool) {
+        return ::binder::Status::ok();
+    }
+""",
+        """    ::binder::Status getAttributesForStreamType(
+            media::audio::common::AudioStreamType,
+            media::audio::common::AudioAttributes* _aidl_return) override {
+        return ::binder::Status::ok();
+    }
+    ::binder::Status getStreamTypeForAttributes(
+            const media::audio::common::AudioAttributes&,
+            media::audio::common::AudioStreamType* _aidl_return) override {
+        *_aidl_return = static_cast<media::audio::common::AudioStreamType>(-1);
+        return ::binder::Status::ok();
+    }
+    ::binder::Status setEnableHardening(bool) {
+        return ::binder::Status::ok();
+    }
+""",
+    )
+
     android_mk.write_text(mk, encoding="utf-8")
     print(f"patched {android_mk}")
 
