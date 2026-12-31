@@ -1,6 +1,6 @@
 # Port progress
 
-Last updated: 2026-12-31 07:00 UTC
+Last updated: 2026-12-31 11:12 UTC
 
 ## Goal
 
@@ -36,25 +36,22 @@ Builds run only in GitHub Actions. The phone remains untouched: no flashing, wip
 
 ## In progress
 
-- Verified failure-state resume: run `52874128712` restored `state-frogger-52822126106` and recompiled `droidmedia` camera code, then failed on Android 16 QPR2 interfaces in `services_16_0_0.h`.
-- Run `52908441294` restored the next state, cleared the `services_16_0_0.h` MiniSurfaceFlinger/AIDL processinfo errors, then failed in `audiopolicy_16_0_0.h` and fake services on QPR2 AIDL additions.
-- Extended `scripts/patch-hybris-android16.py` for Android 16 QPR2:
-  - `MiniSurfaceFlinger::setTransactionState` two-argument signature;
-  - AIDL `IProcessInfoService` fake service and `process_info_service_aidl-cpp` linkage;
-  - new `IAudioPolicyService` methods (`StartOutputResponse`, group volume, stream attributes);
-  - new `IActivityManager` process-observer and `IPackageManagerNative` methods.
-- Stage 1 CI run `52919860404` was dispatched for commit `faf41f0` with `state_tag=state-frogger-52908441294` to resume from the saved state.
-- As of the timestamp above, the resumed run is in progress.
+- Run `52934212656` restored state, completed `hybris-hal droidmedia` successfully, and moved on to the Android partition-image graph (`systemimage`, `vendorimage`, `productimage`, `systemextimage`, `odmimage`, `vendor_dlkmimage`, `system_dlkmimage`, 112,086 actions). It reached 19% (21,863 actions) and failed in ART because the HADK bionic TLS patch disables `TLS_SLOT_ART_THREAD_SELF`.
+- Fixed earlier droidmedia/Android 16 QPR2 issues: linked `libcameracompatbilityinfo` into `libdroidmedia`, added `com.android.window.flags.window-aconfig_flags_c_lib` to `minimediaservice`, and preserved global `XMLLINT`.
+- Patched `art/runtime/thread-current-inl.h`, `thread.cc` and `thread_list.cc` to use the pthread TLS-key path on Bionic so ART compiles with the hybris bionic TLS layout; also fixed the private `HYBRIS_XMLLINT` lookup to avoid the PATH-tool wrapper.
+- The failed run saved build state as release `state-frogger-52934212656` (7 assets, ~9 GB).
+- Stage 1 CI run `52953907594` was dispatched for commit `8e1f782` with `state_tag=state-frogger-52934212656` to resume the partition-image build.
+- As of the timestamp above, the resumed run is queued/in progress.
 
 ## Not finished yet
 
-- No successful `hybris-hal` or `droidmedia` build yet; the latest `/class/typec` genfs conflict fix needs CI verification and possible further compiler fixes.
+- `hybris-hal` and `droidmedia` now build successfully; Android partition images are still in progress.
 - No Sailfish OS or HAL artifacts exist yet, and no GitHub release has been published.
 - Android partition image build, stage 1 packaging and the stage 2 Sailfish image build are still pending.
 - Installing anything on the phone requires a separate explicit approval.
 
 ## Next steps
 
-1. Watch resumed stage 1 run `52919860404`.
+1. Watch resumed stage 1 run `52953907594` and continue fixing any partition-image or Stage 2 errors.
 2. If it fails, use the saved `state-frogger-<run id>` release when resuming, inspect the first real error, fix the root cause, push, and rerun with `state_tag`.
 3. When `hybris-hal` and `droidmedia` succeed, verify the artifacts and continue with the partition images and the Sailfish image stage.
