@@ -45,6 +45,72 @@ ANDROID_MINOR = $(shell echo $(DROIDMEDIA_PLATFORM_VERSION) | cut -d . -f 2)
 ANDROID_MICRO = $(shell echo $(DROIDMEDIA_PLATFORM_VERSION) | cut -d . -f 3)
 """,
     )
+    replace_exact(
+        root / "external/droidmedia/Android.mk",
+        """ifeq ($(shell test $(ANDROID_MAJOR) -ge 16 && echo true),true)
+LOCAL_SHARED_LIBRARIES += libtinyxml2
+endif
+""",
+        """ifeq ($(shell test $(ANDROID_MAJOR) -ge 16 && echo true),true)
+LOCAL_SHARED_LIBRARIES += libtinyxml2 \\
+                          libcameracompatbilityinfo
+endif
+""",
+    )
+
+    camera_cpp = root / "external/droidmedia/droidmediacamera.cpp"
+    replace_exact(
+        camera_cpp,
+        """#if ANDROID_MAJOR >= 15
+#include <android/content/AttributionSourceState.h>
+#endif
+""",
+        """#if ANDROID_MAJOR >= 15
+#include <android/content/AttributionSourceState.h>
+#endif
+#if ANDROID_MAJOR >= 16
+#include <android/content/res/CameraCompatibilityInfo.h>
+#endif
+""",
+    )
+    replace_exact(
+        camera_cpp,
+        """    if (android::Camera::getCameraInfo(camera_number,
+#if ANDROID_MAJOR >= 13 && (!defined(LEGACY_ANDROID_13_REVISION) || LEGACY_ANDROID_13_REVISION >= 32)
+                                       false/*overrideToPortrait*/,
+#endif
+""",
+        """    if (android::Camera::getCameraInfo(camera_number,
+#if ANDROID_MAJOR >= 16
+                                       android::content::res::CameraCompatibilityInfo(),
+#elif ANDROID_MAJOR >= 13 && (!defined(LEGACY_ANDROID_13_REVISION) || LEGACY_ANDROID_13_REVISION >= 32)
+                                       false/*overrideToPortrait*/,
+#endif
+""",
+    )
+    replace_exact(
+        camera_cpp,
+        """    cam->m_camera = android::Camera::connect(camera_number
+\t\t\t\t\t     , __ANDROID_API_FUTURE__
+\t\t\t\t\t     , false
+\t\t\t\t\t     , false
+\t\t\t\t\t     , clientAttribution
+\t\t\t\t\t     , 0
+\t\t\t\t\t     );
+""",
+        """    cam->m_camera = android::Camera::connect(camera_number
+\t\t\t\t\t     , __ANDROID_API_FUTURE__
+#if ANDROID_MAJOR >= 16
+\t\t\t\t\t     , android::content::res::CameraCompatibilityInfo()
+#else
+\t\t\t\t\t     , false
+#endif
+\t\t\t\t\t     , false
+\t\t\t\t\t     , clientAttribution
+\t\t\t\t\t     , 0
+\t\t\t\t\t     );
+""",
+    )
 
     hybris_boot = root / "hybris/hybris-boot/Android.mk"
     replace_exact(
