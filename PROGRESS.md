@@ -1,6 +1,6 @@
 # Port progress
 
-Last updated: 2026-12-30 19:21 UTC
+Last updated: 2026-12-31 01:09 UTC
 
 ## Goal
 
@@ -32,14 +32,15 @@ Builds run only in GitHub Actions. The phone remains untouched: no flashing, wip
 - Extended `scripts/patch-qcom-sepolicy.py` to drop the duplicate Qualcomm `/class/typec` genfscon while keeping `/class/typec/usbc0`.
 - Updated the stage 1 workflow to save `out/` state after build failures, so future reruns can resume with `state_tag=state-frogger-<run id>`.
 - Made apt operations resilient to slow Ubuntu mirrors with 25-minute per-attempt timeouts and retry settings.
-- Latest pushed commit: `79c6559` (`Allow apt operations more time on slow Ubuntu mirrors`).
+- Latest pushed commit: `8b79f55` (`Fix droidmedia camera API for Android 16 CameraCompatibilityInfo`).
 
 ## In progress
 
-- Run `52818849872` failed during dependency installation because all three apt-get install attempts hit the 300-second timeout on a slow Ubuntu mirror; no source sync or build ran.
-- Increased apt timeouts and retries in `scripts/install-deps.sh` (`79c6559`).
-- Stage 1 CI run `52822126106` was dispatched for commit `79c6559`.
-- As of the timestamp above, the run is in progress. It will sync sources, apply patches, run `m nothing`, build `hybris-hal droidmedia`, and build Android partition images if time remains.
+- Verified run `52822126106` (commit `79c6559`): apt fix worked, `m nothing` passed, and `hybris-hal droidmedia` reached 91% (34,572/37,763 actions) before failing in `external/droidmedia/droidmediacamera.cpp` on Android 16's new `CameraCompatibilityInfo` camera API.
+- The failed run saved resumable state as release `state-frogger-52822126106` (5.2 GB, 3 chunks) — the failure-state saving works.
+- Extended `scripts/patch-hybris-android16.py` to pass `CameraCompatibilityInfo()` in droidmedia's `getCameraInfo`/`connect` calls and link `libcameracompatbilityinfo` on Android 16.
+- Stage 1 CI run `52874128712` was dispatched for commit `8b79f55` with `state_tag=state-frogger-52822126106` so it restores the 91% build state and resumes from there.
+- As of the timestamp above, the resumed run is in progress.
 
 ## Not finished yet
 
@@ -50,6 +51,6 @@ Builds run only in GitHub Actions. The phone remains untouched: no flashing, wip
 
 ## Next steps
 
-1. Watch stage 1 run `52822126106`.
+1. Watch resumed stage 1 run `52874128712`.
 2. If it fails, use the saved `state-frogger-<run id>` release when resuming, inspect the first real error, fix the root cause, push, and rerun with `state_tag`.
 3. When `hybris-hal` and `droidmedia` succeed, verify the artifacts and continue with the partition images and the Sailfish image stage.
