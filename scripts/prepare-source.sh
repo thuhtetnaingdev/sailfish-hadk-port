@@ -41,6 +41,7 @@ python3 "$GITHUB_WORKSPACE/port-repo/scripts/enable-sdk-api-scopes.py" "$SRC/bui
 rm -rf device/generic/trusty
 python3 "$GITHUB_WORKSPACE/port-repo/scripts/patch-trusty-scripts.py" "$SRC"
 python3 "$GITHUB_WORKSPACE/port-repo/scripts/patch-art-run-tests.py" "$SRC"
+python3 "$GITHUB_WORKSPACE/port-repo/scripts/patch-build-manifest.py" "$SRC"
 
 echo "=== Allow libhybris Android.mk files in Soong ==="
 python3 - <<'PYALLOW'
