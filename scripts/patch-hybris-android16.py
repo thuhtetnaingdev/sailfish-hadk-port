@@ -280,6 +280,21 @@ LOCAL_SHARED_LIBRARIES += libtinyxml2 \\
 endif
 """,
     )
+    replace_exact(
+        root / "external/droidmedia/Android.mk",
+        """ifeq ($(shell test $(ANDROID_MAJOR) -ge 15 && echo true),true)
+LOCAL_SHARED_LIBRARIES += framework-permission-aidl-cpp
+endif
+""",
+        """ifeq ($(shell test $(ANDROID_MAJOR) -ge 15 && echo true),true)
+LOCAL_SHARED_LIBRARIES += framework-permission-aidl-cpp
+endif
+
+ifeq ($(shell test $(ANDROID_MAJOR) -ge 16 && echo true),true)
+LOCAL_SHARED_LIBRARIES += libcameracompatbilityinfo
+endif
+""",
+    )
 
     camera_cpp = root / "external/droidmedia/droidmediacamera.cpp"
     replace_exact(
