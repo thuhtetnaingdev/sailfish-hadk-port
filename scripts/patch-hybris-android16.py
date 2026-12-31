@@ -276,7 +276,8 @@ endif
 """,
         """ifeq ($(shell test $(ANDROID_MAJOR) -ge 16 && echo true),true)
 LOCAL_SHARED_LIBRARIES += libtinyxml2 \\
-                          libcameracompatbilityinfo
+                          libcameracompatbilityinfo \\
+                          com.android.window.flags.window-aconfig_flags_c_lib
 endif
 """,
     )
@@ -376,18 +377,24 @@ endif
 """,
     )
     # Android 16 doesn't build a host xmllint into out/ for this target graph;
-    # use the installed xmllint from PATH so battery capacity is still read.
+    # use a private xmllint lookup so battery capacity is still read without
+    # breaking the global XMLLINT used by product copy-xml rules.
     replace_exact(
         hybris_boot,
         """ifeq ($(strip $(PROVIDE_POWER_PROFILE)),1)
 ifndef XMLLINT
 XMLLINT := xmllint
 endif
+
+BATTERY_CAPACITY := $(shell $(XMLLINT) --xpath 'string(/device[@name="Android"]/item[@name="battery.capacity"])' $(POWER_PROFILE))
 """,
         """ifeq ($(strip $(PROVIDE_POWER_PROFILE)),1)
-ifeq ($(wildcard $(XMLLINT)),)
-XMLLINT := $(shell command -v xmllint 2>/dev/null || echo xmllint)
+HYBRIS_XMLLINT := $(XMLLINT)
+ifeq ($(wildcard $(HYBRIS_XMLLINT)),)
+HYBRIS_XMLLINT := $(shell command -v xmllint 2>/dev/null || echo xmllint)
 endif
+
+BATTERY_CAPACITY := $(shell $(HYBRIS_XMLLINT) --xpath 'string(/device[@name="Android"]/item[@name="battery.capacity"])' $(POWER_PROFILE))
 """,
     )
 
