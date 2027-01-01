@@ -28,7 +28,9 @@ curl -fSL --retry 3 -o "$DL/target.tar.7z" \
   "https://releases.sailfishos.org/sdk/targets/Sailfish_OS-${SFOS_RELEASE}-Sailfish_SDK_Target-${PORT_ARCH}.tar.7z"
 
 cat > "$HOME/.hadk.env" <<EOF
-export ANDROID_ROOT="$AndroidRoot"
+# Inside sdk-chroot / sb2, access host paths through /parentroot so the build
+# target can see the compressed /build volume.
+export ANDROID_ROOT="/parentroot$AndroidRoot"
 export VENDOR="$VENDOR"
 export DEVICE="$DEVICE"
 export PORT_ARCH="$PORT_ARCH"
