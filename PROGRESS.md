@@ -1,6 +1,6 @@
 # Port progress
 
-Last updated: 2027-01-01 13:22 UTC
+Last updated: 2027-01-01 14:16 UTC
 
 ## Goal
 
@@ -36,21 +36,20 @@ Builds run only in GitHub Actions. The phone remains untouched: no flashing, wip
 
 ## In progress
 
-- `hybris-hal droidmedia` completed successfully.
-- Run `53134234727` forced Soong regeneration and built another 3,082/3,870 actions (79%), then failed NDK ABI diff checks for `libGLESv1_CM` because trunk_staging enables `RELEASE_NDK_ABI_MONITORED` and AOSP-tag ABI dumps do not match LineageOS 23.2 library prototypes.
-- Disabled `RELEASE_NDK_ABI_MONITORED` in the trunk_staging release flag values and cleared cached release-config in `prepare-source.sh`.
-- Stage 1 relay stage 9 run **`53144299113`** was dispatched for commit `015a944` with `max_stages=10` and `state_tag=state-frogger-53134234727`.
-- As of the timestamp above, the relay run is queued/in progress.
+- Stage 1 succeeded! Run `53144299113` (commit `015a944`) finished the Android partition images, packaged the Stage 1 output, and published prerelease `stage1-frogger-latest` (9 assets, ~1.78 GB).
+- Stage 2 workflow was automatically queued as run **`53150271496`** for commit `25596a2` and is now in progress.
+- `hybris-hal droidmedia` and all Android partition images are complete.
+- Stage 2 is the untested Sailfish OS packaging/MIC image phase.
 
 ## Not finished yet
 
 - `hybris-hal` and `droidmedia` now build successfully; Android partition images are still in progress.
-- HAL is built; no Stage 1 packaged release or Sailfish OS flashable release has been published yet.
+- HAL and Stage 1 Android output are built and published as prerelease `stage1-frogger-latest`; Sailfish OS Stage 2 is still in progress and no flashable release exists yet.
 - Android partition image build, stage 1 packaging and the stage 2 Sailfish image build are still pending.
 - Installing anything on the phone requires a separate explicit approval.
 
 ## Next steps
 
-1. Watch relay run `53144299113` to finish the remaining partition images, Stage 1 packaging, and queued Stage 2 Sailfish image.
+1. Watch Stage 2 run `53150271496` and fix any Sailfish SDK/packaging/MIC issues.
 2. If it fails, use the saved `state-frogger-<run id>` release when resuming, inspect the first real error, fix the root cause, push, and rerun with `state_tag`.
 3. When `hybris-hal` and `droidmedia` succeed, verify the artifacts and continue with the partition images and the Sailfish image stage.
