@@ -160,6 +160,7 @@ jobs:
         if: steps.manual_wait.outputs.skip_build != 'true'
         run: |
           "$PLATFORM_SDK_ROOT/sdks/sfossdk/sdk-chroot" \
+            env SFOS_RELEASE="$SFOS_RELEASE" EXTRA_NAME="$EXTRA_NAME" \
             bash -ex /build/hadk/scripts/build-frogger-image.sh
 
       - name: SSH debug session on failure
