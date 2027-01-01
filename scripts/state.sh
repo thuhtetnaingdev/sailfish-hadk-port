@@ -26,9 +26,26 @@ restore)
                         | grep '^out\.tar\.zst\.' | sort)
   (( ${#parts[@]} )) || { echo "::error::No out/ chunks in release $STATE_TAG"; exit 1; }
   echo "Restoring out/ from ${#parts[@]} chunks"
-  for part in "${parts[@]}"; do
-    gh release download "$STATE_TAG" -p "$part" -O -
-  done | zstd -d -T0 | tar -x -C "$(dirname "${OUT_DIR:?}")"
+  restore_out() {
+    local part
+    for part in "${parts[@]}"; do
+      gh release download "$STATE_TAG" -p "$part" -O - || return 1
+    done
+  }
+  attempt=1
+  while (( attempt <= 3 )); do
+    rm -rf "$(dirname "${OUT_DIR:?}")/out"
+    if restore_out | zstd -d -T0 | tar -x -C "$(dirname "${OUT_DIR:?}")"; then
+      break
+    fi
+    echo "Restore attempt $attempt failed" >&2
+    if (( attempt == 3 )); then
+      echo "::error::Could not restore out/ from $STATE_TAG"
+      exit 1
+    fi
+    sleep 15
+    attempt=$((attempt + 1))
+  done
   du -sh "${OUT_DIR:?}" || true
   ;;
 
