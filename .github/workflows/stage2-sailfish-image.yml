@@ -107,6 +107,9 @@ jobs:
           USE_PINNED_MANIFEST: "1"
         run: bash "$GITHUB_WORKSPACE/port-repo/scripts/sync-source.sh"
 
+      - name: Apply patches and device configuration
+        run: bash "$GITHUB_WORKSPACE/port-repo/scripts/prepare-source.sh"
+
       - name: Assemble frogger package trees
         run: bash "$GITHUB_WORKSPACE/port-repo/scripts/assemble-device-repos.sh"
 
