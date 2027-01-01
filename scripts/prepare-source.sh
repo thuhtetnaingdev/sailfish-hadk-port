@@ -96,6 +96,12 @@ EOF
   exit 1
 fi
 
+echo "=== Force Soong graph regeneration for restored state ==="
+# NORMALIZE_MTIMES makes restored sources older than cached out/soong files,
+# so Soong can otherwise reuse a cached graph built before newly restored
+# source projects (like ABI dumps) existed.
+rm -f out/soong/build.lineage_frogger.ninja out/build-lineage_frogger.ninja
+
 if [[ ${PRUNE_REPO:-0} == 1 ]]; then
   rm -rf .repo/project-objects .repo/projects
 fi
