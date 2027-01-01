@@ -1,6 +1,6 @@
 # Port progress
 
-Last updated: 2027-01-01 09:54 UTC
+Last updated: 2027-01-01 11:50 UTC
 
 ## Goal
 
@@ -37,9 +37,10 @@ Builds run only in GitHub Actions. The phone remains untouched: no flashing, wip
 ## In progress
 
 - `hybris-hal droidmedia` completed successfully.
-- Run `53113362676` restored state and rebuilt 99/2,797 remaining actions but still lacked the ABI dumps: repo sync appeared to skip those projects despite the local manifest changes.
-- Added direct git fetch fallback for `prebuilts/abi-dumps/{ndk,platform,vndk}` in `sync-source.sh`, plus `scripts/preflight-source.sh` (fast fail before restore) and parallel state chunk uploads in `state.sh`.
-- Stage 1 relay stage 7 run **`53121887778`** was dispatched for commit `045708e` with `max_stages=10` and `state_tag=state-frogger-53113362676`.
+- Parallel state upload works: run `53121887778` uploaded 18 chunks in ~8 minutes instead of ~50. Preflight passed after direct ABI dump fetching.
+- However the build still reused a cached Soong graph with the old `libEGL` ABI-dump ErrorRule because restored `out/soong/build.lineage_frogger.ninja` was newer than normalized source mtimes.
+- `prepare-source.sh` now deletes the cached Soong ninja file on resumes to force graph regeneration after new source paths are added.
+- Stage 1 relay stage 8 run **`53134234727`** was dispatched for commit `189adba` with `max_stages=10` and `state_tag=state-frogger-53121887778`.
 - As of the timestamp above, the relay run is queued/in progress.
 
 ## Not finished yet
@@ -51,6 +52,6 @@ Builds run only in GitHub Actions. The phone remains untouched: no flashing, wip
 
 ## Next steps
 
-1. Watch relay run `53121887778` to finish the remaining partition images, Stage 1 packaging, and queued Stage 2 Sailfish image.
+1. Watch relay run `53134234727` to finish the remaining partition images, Stage 1 packaging, and queued Stage 2 Sailfish image.
 2. If it fails, use the saved `state-frogger-<run id>` release when resuming, inspect the first real error, fix the root cause, push, and rerun with `state_tag`.
 3. When `hybris-hal` and `droidmedia` succeed, verify the artifacts and continue with the partition images and the Sailfish image stage.
