@@ -42,6 +42,10 @@ if new not in text:
     p.write_text(text.replace(old, new, 1), encoding="utf-8")
     print("patched mer-kernel-check to non-fatal")
 PYMKC
+# Android 16 libbase headers require C++17 (std::optional) when building helpers.
+for mk in img2simg.mk simg2img.mk; do
+  sed -i 's/-std=gnu++14/-std=gnu++17/' "$SRC/rpm/dhd/helpers/$mk"
+done
 if [[ ! -x $SRC/hybris/mer-kernel-check/mer_verify_kernel_config ]]; then
   clone https://github.com/mer-hybris/mer-kernel-check "$SRC/hybris/mer-kernel-check"
 fi
