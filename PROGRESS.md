@@ -1,6 +1,6 @@
 # Port progress
 
-Last updated: 2027-01-01 19:48 UTC
+Last updated: 2027-01-01 21:55 UTC
 
 ## Goal
 
@@ -45,22 +45,25 @@ Builds run only in GitHub Actions. The phone remains untouched: no flashing, wip
 - Replaced the retired public tmate service (shut down July 2025) with `owenthereal/action-upterm`; verified a probe session could connect to a runner and run commands successfully.
 - Parallelized state upload and added preflight checks/forced Soong regeneration speedups.
 - Configurable `state_tag` resume flow, state chunks stored as prerelease assets `state-frogger-<runid>` in 1900 MiB chunks.
-- Latest pushed commit: `9f847e7` (`Keep continue marker in stage2 upterm wait step`).
+- Built the complete Stage 2 package set by hand inside the upterm session of run `53189754983` (`droid-hal-frogger`, `droid-system-frogger` ~2.0 GB, all `droid-config-frogger` subpackages, `libhybris`, `pulseaudio-modules-droid[-hidl]`, `mce-plugin-libhybris`, `qt5-qpa-hwcomposer-plugin`, `droidmedia` `0.20261209.0`, `droid-hal-version-frogger`).
+- Resolved the MIC file conflict on `/etc/ofono/ril_subscription.conf` by providing/obsoleting `ofono-configs-mer`, `ofono-configs` and `ofono-configs-binder` in `droid-config-frogger.spec` (commit `5e076fc`).
+- **MIC image creation succeeded**: `mic create fs` installed all 779 packages and produced
+  - `sailfishos-frogger-release-5.2.0.23-frogger1.zip` (2.88 GiB, flashable)
+  - `sfe-frogger-5.2.0.23-frogger1.tar.bz2` (2.87 GiB, rootfs tarball)
+- Published the first flashable Sailfish image as release `sfos-frogger-image-53189754983`: the zip split into two `.part` files (1900 MiB + 1047 MiB) to stay under GitHub's 2 GiB per-asset limit, plus `sha256sums.txt`, `REASSEMBLE.txt` and the Stage 1 boot images.
+- Fixed the Stage 2 publish step (commit `9a4e6ab`): prefer the flashable zip over the duplicate rootfs tarball, split assets over 2 GiB into `.part` files, emit `sha256sums.txt`/`REASSEMBLE.txt`, ship `hybris-recovery.img`, resolve `GH_TOKEN` at step start and retry the release publish. Run `53189754983` had failed there with `HTTP 403: Resource not accessible by integration` from `POST /releases`, which left no `sfos-frogger-latest` release behind.
 
 ## In progress
 
-- Stage 2 manual SSH run **`53189754983`** (commit `9f847e7`) is in progress with upterm. Once setup finishes, release `ssh-session-53189754983` will publish the SSH command; the plan is to connect over SSH, inspect the build environment, and run/fix the `build-frogger-image.sh` package/MIC build manually.
-- The previous Stage 2 run `53184960288` failed because apt tmate could not connect (public tmate servers were retired); it was replaced by upterm.
+- Stage 2 run **`53205347653`** (commit `9a4e6ab`) is rebuilding the whole pipeline unattended on `main`, to confirm the fixed publish step produces `sfos-frogger-latest` end to end. Expected duration is roughly 2 hours.
 
 ## Not finished yet
 
-- Sailfish OS Stage 2 package/MIC build and flashable image are still in progress; no flashable release exists yet.
-- Stage 1 Android output and `stage1-frogger-latest` are built and published; Stage 2 still needs to consume them and produce the Sailfish image/release `sfos-frogger-latest`.
-- Installing anything on the phone requires a separate explicit approval.
+- No CI run has yet produced `sfos-frogger-latest` on its own; the flashable image exists only as the manually published `sfos-frogger-image-53189754983` release.
+- The image has not been tested on the phone. Installing anything on the device requires a separate explicit approval.
 
 ## Next steps
 
-1. Watch Stage 2 run `53189754983` and wait for release `ssh-session-53189754983`.
-2. Connect over SSH using the published upterm command, run `bash -ex /build/hadk/scripts/build-frogger-image.sh` inside `sdk-chroot` (or the manual checks/fixes needed first), and inspect/fix any RPM or MIC packaging errors.
-3. When the manual build succeeds, touch `$GITHUB_WORKSPACE/manual-build-done` and `$GITHUB_WORKSPACE/continue` so the workflow publishes `sfos-frogger-latest`; otherwise fix the workflow/scripts, push, and rerun.
-4. Verify the produced image and release assets, then update this progress file.
+1. Watch Stage 2 run `53205347653`; expect `sfos-frogger-latest` with the split zip and boot images when it publishes.
+2. Reassemble and verify the image before use: `cat *.zip??.part > image.zip` then `sha256sum -c sha256sums.txt`.
+3. Get the user's explicit approval before flashing anything onto the phone.
