@@ -58,10 +58,29 @@ save)
   gh release upload "$tag" "$STATE_DIR/pinned.xml" "$STATE_DIR/state.env"
 
   export tag STATE_DIR
+  chunk_dir="$STATE_DIR/chunks-${GITHUB_RUN_ID:-$$}"
+  rm -rf "$chunk_dir"
+  mkdir -p "$chunk_dir"
   # --format=posix keeps nanosecond mtimes, which ninja's up-to-date checks rely on.
   tar --format=posix -C "$(dirname "$OUT_DIR")" -cf - "$(basename "$OUT_DIR")" \
     | zstd -T0 -3 \
-    | split -b "$CHUNK" -d -a 3 --filter='"$GITHUB_WORKSPACE/port-repo/scripts/state.sh" _chunk "$FILE"' - out.tar.zst.
+    | split -b "$CHUNK" -d -a 3 - "$chunk_dir/out.tar.zst."
+  find "$chunk_dir" -type f -name 'out.tar.zst.*' -print0 \
+    | sort -z \
+    | xargs -0 -n1 -P "${UPLOAD_JOBS:-4}" bash -c '
+        file=$1
+        for try in 1 2 3; do
+          if gh release upload "$tag" "$file" --clobber; then
+            echo "uploaded $(basename "$file") ($(du -h "$file" | cut -f1))"
+            rm -f "$file"
+            exit 0
+          fi
+          echo "Upload of $(basename "$file") failed (attempt $try)" >&2
+          sleep $((try * 20))
+        done
+        exit 1
+      ' _
+  rm -rf "$chunk_dir"
   echo "NEW_STATE_TAG=$tag" >> "$GITHUB_ENV"
   ;;
 

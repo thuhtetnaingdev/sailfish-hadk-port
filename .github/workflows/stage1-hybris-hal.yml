@@ -93,6 +93,9 @@ jobs:
       - name: Sync HADK and frogger sources
         run: bash "$GITHUB_WORKSPACE/port-repo/scripts/sync-source.sh"
 
+      - name: Preflight source dependencies
+        run: bash "$GITHUB_WORKSPACE/port-repo/scripts/preflight-source.sh"
+
       - name: Restore out from previous stage
         if: inputs.state_tag != ''
         run: bash "$GITHUB_WORKSPACE/port-repo/scripts/state.sh" restore
