@@ -10,10 +10,13 @@
 # 1224x2720 on a 6.78 inch panel, roughly 444 ppi.  Jolla Phone is 245 ppi.
 %define pixel_ratio 1.75
 
-# The adaptation config tree ships /etc/ofono/binder.conf, replacing the
-# generic Jolla package of the same name.
+# The adaptation config tree ships /etc/ofono/binder.conf and
+# /etc/ofono/ril_subscription.conf, replacing the generic Jolla packages.
+Provides: ofono-configs
 Provides: ofono-configs-binder
+Provides: ofono-configs-mer
 Obsoletes: ofono-configs-binder
+Obsoletes: ofono-configs-mer
 
 %include droid-configs-device/droid-configs.inc
 %include patterns/patterns-sailfish-device-adaptation-frogger.inc

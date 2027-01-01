@@ -58,6 +58,10 @@ export EXTRA_NAME="${EXTRA_NAME:--frogger1}"
 rpm/dhd/helpers/build_packages.sh --mic
 
 echo "=== image files ==="
-find "$ANDROID_ROOT" -maxdepth 4 \
-  \( -iname '*sailfish*.zip' -o -name 'sfe-*.zip' -o -name 'sfe-*.tar.bz2' \) \
-  -exec ls -lh {} +
+mapfile -t images < <(find "$ANDROID_ROOT" -maxdepth 4 \
+  \( -iname '*sailfish*.zip' -o -name 'sfe-*.zip' -o -name 'sfe-*.tar.bz2' \) -print)
+if [[ ${#images[@]} -eq 0 ]]; then
+  echo "::error::MIC image build failed: no image artifact was produced" >&2
+  exit 1
+fi
+ls -lh "${images[@]}"
