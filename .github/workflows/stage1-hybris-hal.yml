@@ -15,6 +15,9 @@ on:
       ssh_debug:
         description: Pause on failure with an SSH debug session
         default: "false"
+      ssh_manual:
+        description: Start an SSH session before the build and wait until continue file exists
+        default: "false"
 
 permissions:
   contents: write
@@ -105,6 +108,40 @@ jobs:
 
       - name: Apply patches and device configuration
         run: bash "$GITHUB_WORKSPACE/port-repo/scripts/prepare-source.sh"
+
+      - name: Start manual SSH session
+        id: tmate
+        if: inputs.ssh_manual == 'true'
+        uses: mxschmitt/action-tmate@35b54afac29c97fb54faba5b513f8fbd1882f113
+        with:
+          detached: true
+          limit-access-to-actor: true
+
+      - name: Publish SSH session details
+        if: inputs.ssh_manual == 'true'
+        env:
+          SSH_COMMAND: ${{ steps.tmate.outputs.ssh-command }}
+          WEB_URL: ${{ steps.tmate.outputs.web-url }}
+        run: |
+          mkdir -p /build/evidence
+          printf 'ssh_command=%s\nweb_url=%s\n' "$SSH_COMMAND" "$WEB_URL" > /build/evidence/ssh-session.txt
+          gh release delete "ssh-session-${GITHUB_RUN_ID}" --yes --cleanup-tag 2>/dev/null || true
+          gh release create "ssh-session-${GITHUB_RUN_ID}" --prerelease --target "$GITHUB_SHA" \
+            --title "SSH debug session for run ${GITHUB_RUN_ID}" \
+            --notes "Temporary manual debug session." \
+            /build/evidence/ssh-session.txt
+          echo "SSH session release: ssh-session-${GITHUB_RUN_ID}" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Wait for manual SSH session
+        if: inputs.ssh_manual == 'true'
+        run: |
+          echo "SSH into the runner, work manually, then create $GITHUB_WORKSPACE/continue"
+          for i in $(seq 1 540); do
+            if [[ -f "$GITHUB_WORKSPACE/continue" ]]; then break; fi
+            sleep 15
+          done
+          rm -f "$GITHUB_WORKSPACE/continue"
+          echo "Continuing with normal workflow steps"
 
       - name: Build hybris-hal and droidmedia
         id: build
