@@ -23,6 +23,7 @@ done
 
 echo "=== Apply mer-hybris hybris-23.2 patches ==="
 bash hybris-patches/apply-patches.sh
+python3 "$GITHUB_WORKSPACE/port-repo/scripts/patch-vendorimage-build.py" "$SRC"
 
 echo "=== Apply verified frogger build fixes ==="
 bash "$GITHUB_WORKSPACE/port-repo/apply-frogger-patches.sh" "$SRC"
