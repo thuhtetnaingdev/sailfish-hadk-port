@@ -16,8 +16,6 @@
   <remove-project name="LineageOS/android_external_chromium-webview_prebuilt_x86" optional="true" />
   <remove-project name="LineageOS/android_external_chromium-webview_prebuilt_x86_64" optional="true" />
   <remove-project name="device/google/vrservices" optional="true" />
-  <remove-project name="platform/prebuilts/abi-dumps/ndk" optional="true" />
-  <remove-project name="platform/prebuilts/abi-dumps/platform" optional="true" />
   <remove-project name="platform/prebuilts/asuite" optional="true" />
   <remove-project name="platform/prebuilts/remoteexecution-client" optional="true" />
   <remove-project name="platform/external/chromium-trace" optional="true" />
