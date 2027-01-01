@@ -141,7 +141,6 @@ jobs:
             if [[ -f "$GITHUB_WORKSPACE/continue" ]]; then break; fi
             sleep 15
           done
-          rm -f "$GITHUB_WORKSPACE/continue"
           echo "Continuing with normal workflow steps"
 
       - name: Build hybris-hal and droidmedia
