@@ -25,6 +25,27 @@
   <remove-project name="platform/test/sts" optional="true" />
   <remove-project name="platform/test/catbox" optional="true" />
 
+  <!-- ABI dumps are needed by partition-image ABI checks. Their upstream
+       groups are not in the sync group filter, so force them to default. -->
+  <remove-project name="platform/prebuilts/abi-dumps/ndk" optional="true" />
+  <project path="prebuilts/abi-dumps/ndk"
+           name="platform/prebuilts/abi-dumps/ndk"
+           remote="aosp"
+           revision="77d8fe1a11366ff90851d17cd2df48db8b6c8693"
+           groups="default" />
+  <remove-project name="platform/prebuilts/abi-dumps/platform" optional="true" />
+  <project path="prebuilts/abi-dumps/platform"
+           name="platform/prebuilts/abi-dumps/platform"
+           remote="aosp"
+           revision="8097bb8a8eb03da64b6e35c5da0f1163accbd063"
+           groups="default" />
+  <remove-project name="platform/prebuilts/abi-dumps/vndk" optional="true" />
+  <project path="prebuilts/abi-dumps/vndk"
+           name="platform/prebuilts/abi-dumps/vndk"
+           remote="aosp"
+           revision="717d6ca4f41dde94993cf086991988f4686caa34"
+           groups="default" />
+
   <!-- Android compatibility layers required by hybris-hal. -->
   <project path="external/libhybris"
            name="sailfishos-mirror/libhybris"
