@@ -1,6 +1,6 @@
 # Port progress
 
-Last updated: 2027-01-01 17:09 UTC
+Last updated: 2027-01-01 17:39 UTC
 
 ## Goal
 
@@ -36,9 +36,9 @@ Builds run only in GitHub Actions. The phone remains untouched: no flashing, wip
 
 ## In progress
 
-- Stage 2 run `53167613986` passed download/extract/sync/assemble and the entire Sailfish SDK setup successfully, then failed only because `/build/hadk/scripts/build-frogger-image.sh` was missing inside the SDK chroot.
-- Fixed `assemble-device-repos.sh` to copy `scripts/build-frogger-image.sh` into `$SRC/scripts/` (commit `3d5ca0f`).
-- Stage 2 rerun **`53170683379`** was dispatched and is queued/in progress.
+- Stage 2 run `53170683379` reached the first RPM build (`droid-hal-frogger`) but failed because mb2/rpmbuild inside sb2 could not see `/build/hadk/.mb2/spec`; the `/build` symlink was only inside the SDK chroot, not visible from the sb2 target.
+- Fixed `setup-sdk.sh` to set `ANDROID_ROOT=/parentroot/build/hadk` inside `.hadk.env` so both the SDK chroot and sb2 target resolve the host build volume.
+- Stage 2 rerun **`53174454334`** was dispatched for commit `b69c282` and is in progress.
 
 ## Not finished yet
 
@@ -49,6 +49,6 @@ Builds run only in GitHub Actions. The phone remains untouched: no flashing, wip
 
 ## Next steps
 
-1. Watch Stage 2 run `53170683379` and fix any RPM/MIC packaging issues.
+1. Watch Stage 2 run `53174454334` and fix any RPM/MIC packaging issues.
 2. If it fails, use the saved `state-frogger-<run id>` release when resuming, inspect the first real error, fix the root cause, push, and rerun with `state_tag`.
 3. When `hybris-hal` and `droidmedia` succeed, verify the artifacts and continue with the partition images and the Sailfish image stage.
