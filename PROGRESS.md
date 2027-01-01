@@ -1,6 +1,6 @@
 # Port progress
 
-Last updated: 2027-01-01 16:43 UTC
+Last updated: 2027-01-01 17:09 UTC
 
 ## Goal
 
@@ -36,9 +36,9 @@ Builds run only in GitHub Actions. The phone remains untouched: no flashing, wip
 
 ## In progress
 
-- Stage 1 rebuild `53152511413` succeeded with the restored full `vendorimage` rule and republished `stage1-frogger-latest` (2.88 GB, now 2 product chunks including the complete vendor tree).
-- Stage 2 Sailfish build was automatically queued as **`53167613986`** for commit `a0ff7b5` and is currently in progress.
-- Stage 2 previously failed early on Stage 1 extraction/linker and missing vendor tree; those are now addressed.
+- Stage 2 run `53167613986` passed download/extract/sync/assemble and the entire Sailfish SDK setup successfully, then failed only because `/build/hadk/scripts/build-frogger-image.sh` was missing inside the SDK chroot.
+- Fixed `assemble-device-repos.sh` to copy `scripts/build-frogger-image.sh` into `$SRC/scripts/` (commit `3d5ca0f`).
+- Stage 2 rerun **`53170683379`** was dispatched and is queued/in progress.
 
 ## Not finished yet
 
@@ -49,6 +49,6 @@ Builds run only in GitHub Actions. The phone remains untouched: no flashing, wip
 
 ## Next steps
 
-1. Watch Stage 2 run `53167613986` and fix any Sailfish SDK/packaging/MIC issues.
+1. Watch Stage 2 run `53170683379` and fix any RPM/MIC packaging issues.
 2. If it fails, use the saved `state-frogger-<run id>` release when resuming, inspect the first real error, fix the root cause, push, and rerun with `state_tag`.
 3. When `hybris-hal` and `droidmedia` succeed, verify the artifacts and continue with the partition images and the Sailfish image stage.
