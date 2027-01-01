@@ -1,5 +1,6 @@
 %define device frogger
 %define vendor nothing
+%define disable_docs_package 1
 
 %define vendor_pretty Nothing
 %define device_pretty Nothing Phone (4a)
