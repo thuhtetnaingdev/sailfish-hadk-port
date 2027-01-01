@@ -1,6 +1,6 @@
 # Port progress
 
-Last updated: 2027-01-01 14:29 UTC
+Last updated: 2027-01-01 14:35 UTC
 
 ## Goal
 
@@ -36,10 +36,11 @@ Builds run only in GitHub Actions. The phone remains untouched: no flashing, wip
 
 ## In progress
 
-- Stage 1 succeeded and published prerelease `stage1-frogger-latest`.
-- First Stage 2 run `53150271496` failed in extraction validation: on Android 16, `system/bin/linker64` is an absolute symlink to `/apex/com.android.runtime/bin/linker64`, so `test -x` failed on the runner.
-- Fixed Stage 2 workflow and `assemble-device-repos.sh` to validate the apex linker target instead; also raised `ROOT_RESERVE_GB` to 15 for SDK extraction.
-- Stage 2 rerun **`53151807080`** was dispatched for commit `2f3f056` and is queued/in progress.
+- Stage 1 succeeded and published `stage1-frogger-latest`, but Stage 2 validation found `vendor/bin/hw` missing from the product archive.
+- Root cause: the HADK hybris `build/make` patch removes normal vendor module dependencies from `vendorimage`, so vendor HAL binaries were never built/installed into the Stage 1 vendor tree.
+- Added `scripts/patch-vendorimage-build.py` to restore the stock full `vendorimage` build rule/dependencies.
+- Dispatched Stage 1 rebuild **`53152511413`** from saved state `state-frogger-53121887778` (commit `c4dc22e`, max_stages 14, stage 10) to produce a complete vendor tree and republish Stage 1.
+- Stage 2 will be rerun afterward.
 
 ## Not finished yet
 
@@ -50,6 +51,6 @@ Builds run only in GitHub Actions. The phone remains untouched: no flashing, wip
 
 ## Next steps
 
-1. Watch Stage 2 run `53151807080` and fix any Sailfish SDK/packaging/MIC issues.
+1. Watch Stage 1 vendor-tree rebuild `53152511413`, then rerun Stage 2.
 2. If it fails, use the saved `state-frogger-<run id>` release when resuming, inspect the first real error, fix the root cause, push, and rerun with `state_tag`.
 3. When `hybris-hal` and `droidmedia` succeed, verify the artifacts and continue with the partition images and the Sailfish image stage.
