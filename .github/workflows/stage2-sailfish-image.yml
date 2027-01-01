@@ -116,10 +116,7 @@ jobs:
       - name: Start manual SSH session
         id: tmate
         if: inputs.ssh_manual == 'true'
-        uses: mxschmitt/action-tmate@35b54afac29c97fb54faba5b513f8fbd1882f113
-        with:
-          detached: true
-          limit-access-to-actor: true
+        run: bash "$GITHUB_WORKSPACE/port-repo/scripts/start-tmate-session.sh"
 
       - name: Publish SSH session details
         if: inputs.ssh_manual == 'true'
@@ -137,17 +134,24 @@ jobs:
           echo "SSH session release: ssh-session-${GITHUB_RUN_ID}" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Wait for manual SSH session
+        id: manual_wait
         if: inputs.ssh_manual == 'true'
         run: |
           echo "SSH into the runner, work manually, then create $GITHUB_WORKSPACE/continue"
+          echo "Create $GITHUB_WORKSPACE/manual-build-done before continue to skip the normal build step."
           for i in $(seq 1 540); do
             if [[ -f "$GITHUB_WORKSPACE/continue" ]]; then break; fi
             sleep 15
           done
+          if [[ -f "$GITHUB_WORKSPACE/manual-build-done" ]]; then
+            echo "Manual build completed inside SSH session; skipping normal build step"
+            echo "skip_build=true" >> "$GITHUB_OUTPUT"
+          fi
           rm -f "$GITHUB_WORKSPACE/continue"
           echo "Continuing with normal workflow steps"
 
       - name: Build packages and MIC image
+        if: steps.manual_wait.outputs.skip_build != 'true'
         run: |
           "$PLATFORM_SDK_ROOT/sdks/sfossdk/sdk-chroot" \
             bash -ex /build/hadk/scripts/build-frogger-image.sh
