@@ -60,6 +60,7 @@ jobs:
         env:
           SWAP_GB: "8"
           ZRAM_GB: "8"
+          ROOT_RESERVE_GB: "15"
         run: bash "$GITHUB_WORKSPACE/port-repo/scripts/prepare-disk.sh"
 
       - name: Set build paths
@@ -89,8 +90,10 @@ jobs:
             [[ -f $STAGE1/$img ]] && cp "$STAGE1/$img" "$SRC/out/target/product/$DEVICE/"
           done
           cp "$STAGE1/pinned.xml" "$STATE_DIR/pinned.xml"
-          test -x "$SRC/out/target/product/$DEVICE/system/bin/linker64"
-          test -d "$SRC/out/target/product/$DEVICE/vendor/bin/hw"
+          P="$SRC/out/target/product/$DEVICE"
+          # system/bin/linker64 is an absolute symlink into /apex on Android 16.
+          test -x "$P/apex/com.android.runtime/bin/linker64"
+          test -d "$P/vendor/bin/hw"
           df -h /build
 
       - name: Sync HADK source at the Stage 1 manifest

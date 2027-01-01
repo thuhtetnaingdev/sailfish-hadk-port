@@ -68,8 +68,9 @@ for tree in system vendor odm system_ext product vendor_dlkm system_dlkm; do
   fi
 done
 
-if [[ ! -x $DS/sparse/system/bin/linker64 ]]; then
-  echo "::error::system/bin/linker64 is missing; Stage 1 did not build a usable Android system tree"
+if [[ ! -L $DS/sparse/system/bin/linker64 && ! -x $DS/sparse/system/bin/linker64 ]] \
+   || [[ ! -x $P/apex/com.android.runtime/bin/linker64 ]]; then
+  echo "::error::system/bin/linker64 (or its /apex runtime target) is missing; Stage 1 did not build a usable Android system tree"
   exit 1
 fi
 if [[ ! -d $DS/sparse/vendor/bin/hw ]]; then
