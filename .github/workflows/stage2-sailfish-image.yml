@@ -9,6 +9,9 @@ on:
       extra_name:
         description: Image extra name (no dots)
         default: "-frogger1"
+      ssh_debug:
+        description: Pause on failure with an SSH debug session
+        default: "false"
 
 permissions:
   contents: write
@@ -111,6 +114,12 @@ jobs:
         run: |
           "$PLATFORM_SDK_ROOT/sdks/sfossdk/sdk-chroot" \
             bash -ex /build/hadk/scripts/build-frogger-image.sh
+
+      - name: SSH debug session on failure
+        if: failure() && inputs.ssh_debug == 'true'
+        uses: mxschmitt/action-tmate@35b54afac29c97fb54faba5b513f8fbd1882f113
+        with:
+          limit-access-to-actor: true
 
       - name: Publish flashable image
         run: |

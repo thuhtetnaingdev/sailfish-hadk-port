@@ -12,6 +12,9 @@ on:
       state_tag:
         description: Internal. Leave empty
         default: ""
+      ssh_debug:
+        description: Pause on failure with an SSH debug session
+        default: "false"
 
 permissions:
   contents: write
@@ -106,6 +109,12 @@ jobs:
       - name: Build hybris-hal and droidmedia
         id: build
         run: bash "$GITHUB_WORKSPACE/port-repo/scripts/build-hybris-hal.sh"
+
+      - name: SSH debug session on failure
+        if: failure() && inputs.ssh_debug == 'true'
+        uses: mxschmitt/action-tmate@35b54afac29c97fb54faba5b513f8fbd1882f113
+        with:
+          limit-access-to-actor: true
 
       - name: Save state and queue next stage
         if: steps.build.outputs.result == 'timeout'
