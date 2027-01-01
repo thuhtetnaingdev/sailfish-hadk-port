@@ -82,6 +82,10 @@ if [[ ! -d $SRC/external/droidmedia ]]; then
   clone https://github.com/sailfishos/droidmedia "$SRC/external/droidmedia"
 fi
 
+mkdir -p "$SRC/scripts"
+cp "$HERE/scripts/build-frogger-image.sh" "$SRC/scripts/build-frogger-image.sh"
+chmod +x "$SRC/scripts/build-frogger-image.sh"
+
 echo "=== Initialise versioned package repos ==="
 for d in rpm hybris/droid-configs "hybris/droid-hal-version-$DEVICE"; do
   (
