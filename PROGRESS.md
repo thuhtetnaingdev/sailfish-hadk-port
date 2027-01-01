@@ -1,6 +1,6 @@
 # Port progress
 
-Last updated: 2027-01-01 18:26 UTC
+Last updated: 2027-01-01 19:48 UTC
 
 ## Goal
 
@@ -32,23 +32,35 @@ Builds run only in GitHub Actions. The phone remains untouched: no flashing, wip
 - Extended `scripts/patch-qcom-sepolicy.py` to drop the duplicate Qualcomm `/class/typec` genfscon while keeping `/class/typec/usbc0`.
 - Updated the stage 1 workflow to save `out/` state after build failures, so future reruns can resume with `state_tag=state-frogger-<run id>`.
 - Made apt operations resilient to slow Ubuntu mirrors with 25-minute per-attempt timeouts and retry settings.
-- Latest pushed commit: `faf41f0` (`Update droidmedia fake services for Android 16 QPR2 AIDL changes`).
+- Stage 1 `hybris-hal droidmedia` completed successfully. Android partition images and the complete vendor tree were rebuilt successfully in run `53152511413` (commit `c4dc22e`).
+- Republished `stage1-frogger-latest` (2.88 GB): 2 product chunks, boot images, kernel meta and pinned manifest.
+- Fixed missing vendor tree packaging for Stage 2 by restoring the vendorimage build rule with `scripts/patch-vendorimage-build.py` (HADK's hybris patch skips vendor modules, leaving `vendor/bin/hw` and `vendor/bin` unavailable).
+- Disabled NDK ABI monitoring (`RELEASE_NDK_ABI_MONITORED=false`) because AOSP-tag ABI dumps do not match LineageOS 23.2 prototypes.
+- Stage 2 progressed through download/extract, source sync, package assembly and Sailfish SDK setup.
+- Fixed Stage 2 `linker64` check for Android 16 absolute symlink to `/apex/com.android.runtime/bin/linker64` and copied `build-frogger-image.sh` into the assembled source tree.
+- Fixed sb2/rpmbuild path visibility by setting `ANDROID_ROOT=/parentroot/build/hadk` inside the SDK `.hadk.env` (commit `b69c282`).
+- Made the Mer kernel config check non-fatal in `droid-hal-device.inc` because the stock Nothing GKI config lacks several Mer-required options (commit `b389108`).
+- Patched `droid-hal-device` `img2simg.mk`/`simg2img.mk` to build with `-std=gnu++17` for Android 16 libbase headers (commit `bc02ec1`).
+- Added optional `ssh_debug` and `ssh_manual` workflow modes with published session details.
+- Replaced the retired public tmate service (shut down July 2025) with `owenthereal/action-upterm`; verified a probe session could connect to a runner and run commands successfully.
+- Parallelized state upload and added preflight checks/forced Soong regeneration speedups.
+- Configurable `state_tag` resume flow, state chunks stored as prerelease assets `state-frogger-<runid>` in 1900 MiB chunks.
+- Latest pushed commit: `9f847e7` (`Keep continue marker in stage2 upterm wait step`).
 
 ## In progress
 
-- Stage 2 run `53177211171` got through kernel config checking but failed compiling `droid-hal-device` helper tools from Android 16 `system/core/libsparse` because the helper makefiles forced `-std=gnu++14` while libbase headers require C++17 (`std::optional`).
-- Updated `assemble-device-repos.sh` to build `img2simg`/`simg2img` helper makefiles with `-std=gnu++17`.
-- Stage 2 rerun **`53180187752`** was dispatched for commit `bc02ec1` and is in progress.
+- Stage 2 manual SSH run **`53189754983`** (commit `9f847e7`) is in progress with upterm. Once setup finishes, release `ssh-session-53189754983` will publish the SSH command; the plan is to connect over SSH, inspect the build environment, and run/fix the `build-frogger-image.sh` package/MIC build manually.
+- The previous Stage 2 run `53184960288` failed because apt tmate could not connect (public tmate servers were retired); it was replaced by upterm.
 
 ## Not finished yet
 
-- `hybris-hal` and `droidmedia` now build successfully; Android partition images are still in progress.
-- HAL and Stage 1 Android output are built and published as prerelease `stage1-frogger-latest`; Sailfish OS Stage 2 is still in progress and no flashable release exists yet.
-- Android partition image build, stage 1 packaging and the stage 2 Sailfish image build are still pending.
+- Sailfish OS Stage 2 package/MIC build and flashable image are still in progress; no flashable release exists yet.
+- Stage 1 Android output and `stage1-frogger-latest` are built and published; Stage 2 still needs to consume them and produce the Sailfish image/release `sfos-frogger-latest`.
 - Installing anything on the phone requires a separate explicit approval.
 
 ## Next steps
 
-1. Watch Stage 2 run `53180187752` and fix any RPM/MIC packaging issues.
-2. If it fails, use the saved `state-frogger-<run id>` release when resuming, inspect the first real error, fix the root cause, push, and rerun with `state_tag`.
-3. When `hybris-hal` and `droidmedia` succeed, verify the artifacts and continue with the partition images and the Sailfish image stage.
+1. Watch Stage 2 run `53189754983` and wait for release `ssh-session-53189754983`.
+2. Connect over SSH using the published upterm command, run `bash -ex /build/hadk/scripts/build-frogger-image.sh` inside `sdk-chroot` (or the manual checks/fixes needed first), and inspect/fix any RPM or MIC packaging errors.
+3. When the manual build succeeds, touch `$GITHUB_WORKSPACE/manual-build-done` and `$GITHUB_WORKSPACE/continue` so the workflow publishes `sfos-frogger-latest`; otherwise fix the workflow/scripts, push, and rerun.
+4. Verify the produced image and release assets, then update this progress file.
