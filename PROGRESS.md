@@ -1,6 +1,6 @@
 # Port progress
 
-Last updated: 2027-01-01 07:56 UTC
+Last updated: 2027-01-01 08:31 UTC
 
 ## Goal
 
@@ -37,10 +37,9 @@ Builds run only in GitHub Actions. The phone remains untouched: no flashing, wip
 ## In progress
 
 - `hybris-hal droidmedia` completed successfully.
-- Run `53100429841` restored state but still failed on `libEGL` ABI dump because the restored ABI dump projects were in upstream groups (`pdk-cw-fs,pdk-fs`) excluded by the sync group filter.
-- Updated `local_manifests/frogger.xml` and `sync-source.sh` to force all three ABI dump projects (`ndk`, `platform`, `vndk`) into the `default` sync group at their pinned Android 16 revisions.
-- The failed run saved state as `state-frogger-53100429841` (18 out chunks).
-- Stage 1 relay stage 5 run **`53109647343`** was dispatched for commit `06a9e3f` with `state_tag=state-frogger-53100429841`.
+- Run `53109647343` failed during state restore with a transient GitHub download stream error (`stream ID 1; PROTOCOL_ERROR`), before applying patches or building.
+- Added whole-restore retry logic to `scripts/state.sh` (up to 3 attempts, cleaning partial `out/` between attempts).
+- Stage 1 relay stage 6 run **`53113362676`** was dispatched for commit `555adba` with `max_stages=8` and `state_tag=state-frogger-53100429841`.
 - As of the timestamp above, the relay run is queued/in progress.
 
 ## Not finished yet
@@ -52,6 +51,6 @@ Builds run only in GitHub Actions. The phone remains untouched: no flashing, wip
 
 ## Next steps
 
-1. Watch relay run `53109647343` to finish the remaining partition images, Stage 1 packaging, and queued Stage 2 Sailfish image.
+1. Watch relay run `53113362676` to finish the remaining partition images, Stage 1 packaging, and queued Stage 2 Sailfish image.
 2. If it fails, use the saved `state-frogger-<run id>` release when resuming, inspect the first real error, fix the root cause, push, and rerun with `state_tag`.
 3. When `hybris-hal` and `droidmedia` succeed, verify the artifacts and continue with the partition images and the Sailfish image stage.
