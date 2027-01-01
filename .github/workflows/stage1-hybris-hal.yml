@@ -110,18 +110,22 @@ jobs:
         run: bash "$GITHUB_WORKSPACE/port-repo/scripts/prepare-source.sh"
 
       - name: Start manual SSH session
-        id: tmate
+        id: upterm
         if: inputs.ssh_manual == 'true'
-        run: bash "$GITHUB_WORKSPACE/port-repo/scripts/start-tmate-session.sh"
+        uses: owenthereal/action-upterm@6c2d60e09009f59cb4c45c88767c78701f14d121
+        with:
+          detached: true
+          limit-access-to-actor: true
+          full-access: true
 
       - name: Publish SSH session details
         if: inputs.ssh_manual == 'true'
         env:
-          SSH_COMMAND: ${{ steps.tmate.outputs.ssh-command }}
-          WEB_URL: ${{ steps.tmate.outputs.web-url }}
+          SSH_COMMAND: ${{ steps.upterm.outputs.ssh-command }}
+          JOIN_COMMAND: ${{ steps.upterm.outputs.join-command }}
         run: |
           mkdir -p /build/evidence
-          printf 'ssh_command=%s\nweb_url=%s\n' "$SSH_COMMAND" "$WEB_URL" > /build/evidence/ssh-session.txt
+          printf 'ssh_command=%s\njoin_command=%s\n' "$SSH_COMMAND" "$JOIN_COMMAND" > /build/evidence/ssh-session.txt
           gh release delete "ssh-session-${GITHUB_RUN_ID}" --yes --cleanup-tag 2>/dev/null || true
           gh release create "ssh-session-${GITHUB_RUN_ID}" --prerelease --target "$GITHUB_SHA" \
             --title "SSH debug session for run ${GITHUB_RUN_ID}" \
@@ -146,9 +150,11 @@ jobs:
 
       - name: SSH debug session on failure
         if: failure() && inputs.ssh_debug == 'true'
-        uses: mxschmitt/action-tmate@35b54afac29c97fb54faba5b513f8fbd1882f113
+        uses: owenthereal/action-upterm@6c2d60e09009f59cb4c45c88767c78701f14d121
         with:
           limit-access-to-actor: true
+          full-access: true
+          wait-timeout-minutes: "120"
 
       - name: Save state and queue next stage
         if: steps.build.outputs.result == 'timeout'
