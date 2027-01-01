@@ -1,6 +1,6 @@
 # Port progress
 
-Last updated: 2026-12-31 21:19 UTC
+Last updated: 2027-01-01 06:27 UTC
 
 ## Goal
 
@@ -37,11 +37,10 @@ Builds run only in GitHub Actions. The phone remains untouched: no flashing, wip
 ## In progress
 
 - `hybris-hal droidmedia` completed successfully.
-- Run `52998134180` restored state and built the Android partition-image graph to **91% of its remaining 42,583 actions (38,925 actions)** before failing on Lineage's `build-manifest.xml` rule because `repo manifest -r` needs `.repo/projects` metadata intentionally pruned by `prepare-source.sh`.
-- Combined progress across relay stages is roughly 97% of the partition-image graph.
-- Added `scripts/patch-build-manifest.py` to use the saved resolved `/build/state/pinned.xml` for Lineage's build-manifest and kernel manifest rules instead of querying pruned repo metadata.
-- The failed run saved state as release `state-frogger-52998134180` (17 out chunks, ~32 GB).
-- Stage 1 relay stage 3 run **`53039779691`** was dispatched for commit `36c3543` with `state_tag=state-frogger-52998134180`.
+- Run `53039779691` restored state, passed the build-manifest fix, built a further 1,043/3,736 partition-image actions, then failed on missing `prebuilts/abi-dumps/ndk/21/arm64/libEGL/abi.stg` because the NDK/platform ABI dump projects had been removed from the manifest.
+- Restored `platform/prebuilts/abi-dumps/ndk` and `platform/prebuilts/abi-dumps/platform` in `local_manifests/frogger.xml`; `sync-source.sh` also injects them at pinned Android 16 revisions when resuming from older pinned manifests.
+- The failed run saved state as `state-frogger-53039779691` (~35.8 GB, 18 out chunks).
+- Stage 1 relay stage 4 run **`53100429841`** was dispatched for commit `1fe3fd3` with `state_tag=state-frogger-53039779691`.
 - As of the timestamp above, the relay run is queued/in progress.
 
 ## Not finished yet
@@ -53,6 +52,6 @@ Builds run only in GitHub Actions. The phone remains untouched: no flashing, wip
 
 ## Next steps
 
-1. Watch relay run `53039779691` to finish the remaining partition images, Stage 1 packaging, and queued Stage 2 Sailfish image.
+1. Watch relay run `53100429841` to finish the remaining partition images, Stage 1 packaging, and queued Stage 2 Sailfish image.
 2. If it fails, use the saved `state-frogger-<run id>` release when resuming, inspect the first real error, fix the root cause, push, and rerun with `state_tag`.
 3. When `hybris-hal` and `droidmedia` succeed, verify the artifacts and continue with the partition images and the Sailfish image stage.
