@@ -101,6 +101,21 @@ echo "=== Force Soong graph regeneration for restored state ==="
 # so Soong can otherwise reuse a cached graph built before newly restored
 # source projects (like ABI dumps) existed.
 rm -f out/soong/build.lineage_frogger.ninja out/build-lineage_frogger.ninja
+rm -rf out/soong/release-config
+
+# The trunk_staging release enables NDK ABI monitoring, whose AOSP tag
+# prebuilts do not match every LineageOS 23.2 library ABI. This is a port
+# build, so skip the NDK ABI dump/diff checks.
+python3 - <<'PYABI'
+from pathlib import Path
+p = Path("build/release/flag_values/trunk_staging/RELEASE_NDK_ABI_MONITORED.textproto")
+if p.exists():
+    text = p.read_text(encoding="utf-8")
+    updated = text.replace("bool_value: true", "bool_value: false")
+    if updated != text:
+        p.write_text(updated, encoding="utf-8")
+        print("disabled RELEASE_NDK_ABI_MONITORED in trunk_staging")
+PYABI
 
 if [[ ${PRUNE_REPO:-0} == 1 ]]; then
   rm -rf .repo/project-objects .repo/projects
