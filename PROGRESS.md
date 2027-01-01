@@ -1,6 +1,6 @@
 # Port progress
 
-Last updated: 2027-01-01 14:16 UTC
+Last updated: 2027-01-01 14:29 UTC
 
 ## Goal
 
@@ -36,10 +36,10 @@ Builds run only in GitHub Actions. The phone remains untouched: no flashing, wip
 
 ## In progress
 
-- Stage 1 succeeded! Run `53144299113` (commit `015a944`) finished the Android partition images, packaged the Stage 1 output, and published prerelease `stage1-frogger-latest` (9 assets, ~1.78 GB).
-- Stage 2 workflow was automatically queued as run **`53150271496`** for commit `25596a2` and is now in progress.
-- `hybris-hal droidmedia` and all Android partition images are complete.
-- Stage 2 is the untested Sailfish OS packaging/MIC image phase.
+- Stage 1 succeeded and published prerelease `stage1-frogger-latest`.
+- First Stage 2 run `53150271496` failed in extraction validation: on Android 16, `system/bin/linker64` is an absolute symlink to `/apex/com.android.runtime/bin/linker64`, so `test -x` failed on the runner.
+- Fixed Stage 2 workflow and `assemble-device-repos.sh` to validate the apex linker target instead; also raised `ROOT_RESERVE_GB` to 15 for SDK extraction.
+- Stage 2 rerun **`53151807080`** was dispatched for commit `2f3f056` and is queued/in progress.
 
 ## Not finished yet
 
@@ -50,6 +50,6 @@ Builds run only in GitHub Actions. The phone remains untouched: no flashing, wip
 
 ## Next steps
 
-1. Watch Stage 2 run `53150271496` and fix any Sailfish SDK/packaging/MIC issues.
+1. Watch Stage 2 run `53151807080` and fix any Sailfish SDK/packaging/MIC issues.
 2. If it fails, use the saved `state-frogger-<run id>` release when resuming, inspect the first real error, fix the root cause, push, and rerun with `state_tag`.
 3. When `hybris-hal` and `droidmedia` succeed, verify the artifacts and continue with the partition images and the Sailfish image stage.
