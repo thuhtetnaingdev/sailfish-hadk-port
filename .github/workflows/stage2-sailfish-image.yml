@@ -172,21 +172,63 @@ jobs:
           wait-timeout-minutes: "120"
 
       - name: Publish flashable image
+        env:
+          # Resolve the token when the step starts rather than inheriting the
+          # job-level copy, which can go stale in long manual-SSH jobs.
+          GH_TOKEN: ${{ github.token }}
         run: |
+          set -euo pipefail
           out="$GITHUB_WORKSPACE/frogger-release"
           mkdir -p "$out"
-          find "$SRC" -maxdepth 4 \
-            \( -iname '*sailfish*.zip' -o -name 'sfe-*.zip' -o -name 'sfe-*.tar.bz2' \) \
-            -exec cp -v {} "$out/" \;
-          for img in hybris-boot.img hybris-init_boot.img vendor_boot.img dtbo.img dtb.img kernel; do
-            [[ -f $STAGE1/$img ]] && cp -v "$STAGE1/$img" "$out/"
+          # Prefer the flashable zip; the sfe-*.tar.bz2 is the same rootfs and would
+          # double the upload, so only fall back to it when no zip was produced.
+          mapfile -t zips < <(find "$SRC" -maxdepth 4 \( -iname '*sailfish*.zip' -o -name 'sfe-*.zip' \) -print)
+          if [[ ${#zips[@]} -gt 0 ]]; then
+            artifacts=("${zips[@]}")
+          else
+            mapfile -t artifacts < <(find "$SRC" -maxdepth 4 -name 'sfe-*.tar.bz2' -print)
+          fi
+          [[ ${#artifacts[@]} -gt 0 ]] || { echo "No flashable image found under $SRC" >&2; exit 1; }
+          cp -v "${artifacts[@]}" "$out/"
+          for img in hybris-boot.img hybris-init_boot.img hybris-recovery.img vendor_boot.img dtbo.img dtb.img kernel; do
+            if [[ -f $STAGE1/$img ]]; then cp -v "$STAGE1/$img" "$out/"; fi
           done
-          ls -lh "$out"
-          gh release delete sfos-frogger-latest --yes 2>/dev/null || true
-          gh release create sfos-frogger-latest --target "$GITHUB_SHA" \
-            --title "Sailfish OS $SFOS_RELEASE for Nothing Phone (4a) frogger" \
-            --notes "HADK Android 16 (hybris-23.2) port for Nothing Phone (4a) frogger. Flash the boot images and the Sailfish zip from a matching recovery. Review the package list before flashing." \
-            "$out"/*
+
+          # GitHub caps a release asset at 2 GiB, so split anything larger into
+          # sortable .part files and publish checksums next to them.
+          while IFS= read -r -d '' f; do
+            if [[ $(stat -c %s "$f") -gt 2040109465 ]]; then
+              split -b 1900M -d -a 2 --additional-suffix=.part "$f" "$f"
+              rm -f "$f"
+            fi
+          done < <(find "$out" -maxdepth 1 -type f -print0)
+          ( cd "$out" && sha256sum ./* > sha256sums.txt && ls -lh )
+          cat > "$out/REASSEMBLE.txt" <<'TXT'
+          The flashable image is split into .part files to stay under GitHub's
+          2 GiB per-asset limit. Reassemble it first:
+
+            cat sailfishos-*.zip??.part > sailfishos-frogger-release.zip
+
+          Then verify with sha256sum -c sha256sums.txt before flashing.
+          TXT
+
+          gh release delete sfos-frogger-latest --yes --cleanup-tag 2>/dev/null || true
+          for attempt in 1 2 3 4 5; do
+            if gh release create sfos-frogger-latest --target "$GITHUB_SHA" \
+              --title "Sailfish OS $SFOS_RELEASE for Nothing Phone (4a) frogger" \
+              --notes "HADK Android 16 (hybris-23.2) port for Nothing Phone (4a) frogger. The Sailfish image is split into .part files because of GitHub's 2 GiB asset limit; see REASSEMBLE.txt and sha256sums.txt. Flash the boot images and the reassembled zip from a matching recovery. Review the package list before flashing." \
+              "$out"/*; then
+              echo "published sfos-frogger-latest"
+              break
+            fi
+            if [[ $attempt -eq 5 ]]; then
+              echo "Publishing failed after $attempt attempts" >&2
+              exit 1
+            fi
+            echo "Publish attempt $attempt failed; retrying in 30s" >&2
+            gh release delete sfos-frogger-latest --yes --cleanup-tag 2>/dev/null || true
+            sleep 30
+          done
 
       - name: Upload build logs
         if: always()
