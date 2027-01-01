@@ -104,6 +104,7 @@ fi
 if [[ ! -d $SRC/external/droidmedia ]]; then
   clone https://github.com/sailfishos/droidmedia "$SRC/external/droidmedia"
 fi
+SRC="$SRC" bash "$HERE/scripts/prepare-middleware-repos.sh"
 
 mkdir -p "$SRC/scripts"
 cp "$HERE/scripts/build-frogger-image.sh" "$SRC/scripts/build-frogger-image.sh"
