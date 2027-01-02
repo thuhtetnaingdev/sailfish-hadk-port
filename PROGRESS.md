@@ -1,12 +1,12 @@
 # Port progress
 
-Last updated: 2027-01-02 03:55 UTC
+Last updated: 2027-01-02 08:41 UTC
 
 ## Goal
 
 Port Sailfish OS 5.2.0.23 (`aarch64`) to Nothing Phone (4a), codename `frogger`, using the official HADK with LineageOS 23.2 / Android 16 and the pinned `justjoshin78/frogger-lineage` device, kernel, vendor and hardware sources.
 
-Builds run only in GitHub Actions. The phone remains untouched: no flashing, wiping, repartitioning or unlocking has been done.
+Builds run only in GitHub Actions. Device writes have been performed only with explicit approval. Slot-`a` experiments have not flashed slot-`b` firmware, but shared userdata was formatted as plain F2FS with approval; Android data is erased and the stock fallback may need fresh setup.
 
 ## Completed
 
@@ -54,16 +54,24 @@ Builds run only in GitHub Actions. The phone remains untouched: no flashing, wip
 - Fixed the Stage 2 publish step (commit `9a4e6ab`): prefer the flashable zip over the duplicate rootfs tarball, split assets over 2 GiB into `.part` files, emit `sha256sums.txt`/`REASSEMBLE.txt`, ship `hybris-recovery.img`, resolve `GH_TOKEN` at step start and retry the release publish. Run `53189754983` had failed there with `HTTP 403: Resource not accessible by integration` from `POST /releases`, which left no `sfos-frogger-latest` release behind.
 - **A fully automated CI run built the image and published it**: run `53205347653` (commit `9a4e6ab`) went green end to end — sync, patches, package assembly, SDK setup, `build-frogger-image.sh` and the new publish step all succeeded about 2 h after dispatch. It created release **`sfos-frogger-latest`** with the split zip (1900 MiB + 1047 MiB), `sha256sums.txt`, `REASSEMBLE.txt` and the boot images (`hybris-boot`, `hybris-init_boot`, `hybris-recovery`, `vendor_boot`, `dtb`, `kernel`).
 
+### Device bring-up and bootloop diagnosis
+
+- With explicit approval, formatted shared userdata as plain F2FS and installed the verified rootfs at `/data/.stowaways/sailfishos` (6.0 GiB). The archive SHA-256 is `be9ad3bdc63b247a9208b5260fa298060fcd49ed55ee6f38b4d39902a21f7a45`; init, preinit, system/vendor trees and ownership were verified.
+- The first slot-`a` Sailfish test used the original hybris images and verified OTA DTBO `f467b640f803a902415ef72178b79a300c55ab7c734b6d2362fc964c48966404`. It bootlooped; this is **not** a successful Sailfish boot. The matched Lineage boot set was subsequently restored on slot `a` with approval to regain root recovery and collect logs. Slot `b` firmware was not flashed.
+- `pstore` and Nothing's `nt_kmsg` history showed repeated `/dev/sda13: Can't open blockdev` and USB UDC failures. The kernel has devtmpfs/uevent helper disabled, hybris could scan before UFS appeared, its legacy config check forced debug/reboot, and the packaged unsubstituted `/init-debug` template could override preinit.
+- Commits `11eba6b` and `ebc7b66` add a reproducible CI init patch: wait/rescan and explicitly create the data block node, make legacy config warnings non-fatal, preserve mount-failure logs in `/dev/kmsg`, and make `init-debug` opt-in through `init_enter_debug`.
+
 ## In progress
 
-- Nothing is running. The port builds reproducibly in CI from `main`.
+- Stage 1 run **`53262438927`** (commit **`ebc7b66`**) is rebuilding the hybris images with the complete init fix. Its patch step passed; Stage 2 is queued automatically after a successful Stage 1. Earlier run `53261574188` was cancelled during source sync so it could not produce an incomplete image.
 
 ## Not finished yet
 
-- The image has never been booted; flashing and first-boot bring-up of the phone are still untested. Installing anything on the device requires a separate explicit approval.
-- Release `sfos-frogger-image-53189754983` is the earlier manual-build snapshot; `sfos-frogger-latest` is the canonical, CI-produced release.
+- No successful Sailfish boot has occurred. The regenerated boot images and rootfs must be downloaded, hash-checked and tested with new explicit approval.
+- Release `sfos-frogger-image-53189754983` is the earlier manual-build snapshot; `sfos-frogger-latest` remains the canonical CI release until the corrected build publishes a replacement.
 
 ## Next steps
 
-1. Reassemble the image from `sfos-frogger-latest`: `cat *.zip??.part > image.zip`, then `sha256sum -c sha256sums.txt`.
-2. With explicit approval only: flash `hybris-recovery.img`, then install the reassembled zip, and iterate on first-boot issues (the usual suspects are partition mapping in `fixup-mountpoints`, ofono RIL config and droidmedia camera/audio).
+1. Wait for Stage 1 `53262438927` and its auto-queued Stage 2 run; inspect any failure rather than flashing an unverified image.
+2. Download the new `stage1-frogger-latest` and `sfos-frogger-latest`, verify hashes, and inspect the regenerated initramfs for the device-wait and opt-in-debug patches.
+3. With separate explicit approval, test only the verified slot-`a` boot set while preserving recovery, AVB metadata, slot `b` and the installed rootfs. Collect `nt_kmsg`/`pstore` if it fails again.

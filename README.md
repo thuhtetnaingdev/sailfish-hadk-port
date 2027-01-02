@@ -1,12 +1,24 @@
-# Sailfish OS for Nothing Phone (4a) `frogger`
 
-Status: initial GitHub Actions bring-up. No bootable Sailfish OS image has been built yet.
+Status: GitHub Actions builds the Sailfish OS image; device bring-up is in progress. A rootfs is installed, but **no successful Sailfish boot has been verified yet**.
 
 - Device: Nothing Phone (4a), codename `frogger`, SM7635, model A069
 - Android base: mer-hybris `hybris-23.2`, Android 16, LineageOS 23.2
 - Device trees: `justjoshin78/frogger-lineage` branch `frogger-23.2`, pinned in `local_manifests/frogger.xml`
 - Target: Sailfish OS 5.2.0.23, `aarch64`
-- Build location: GitHub Actions only, never a local build
+- Build location: GitHub Actions only, never a local Android build
+
+## Current workflow
+
+`Stage 1 - frogger hybris-23.2 HAL` regenerates the Android/hybris boot images and automatically queues `Stage 2 - frogger Sailfish image`, which builds the RPMs and MIC rootfs and publishes `sfos-frogger-latest`.
+
+The active device-fix build is Stage 1 run **`53262438927`** on commit **`ebc7b66`**. Commits `11eba6b` and `ebc7b66` patch hybris init to handle asynchronous UFS device creation, avoid fatal legacy kernel-config/debug reboot loops, preserve failure logs, and make `/init-debug` opt-in. See `PROGRESS.md` for the full build and device history.
+
+## Device state
+
+- With explicit approval, shared userdata was formatted as plain F2FS and the verified Sailfish rootfs was installed at `/data/.stowaways/sailfishos`.
+- The first slot-`a` Sailfish boot test bootlooped. Matched Lineage images were then restored on slot `a` with approval so root recovery could collect `pstore` and Nothing `nt_kmsg` diagnostics.
+- Slot `b` firmware was not flashed during these slot-`a` experiments. Because userdata is shared and was formatted, Android data is erased and the stock fallback may need fresh setup.
+- No further flashing, wiping, repartitioning or unlocking may be done without separate explicit approval.
 
 ## Verified sources
 
@@ -18,22 +30,6 @@ Status: initial GitHub Actions bring-up. No bootable Sailfish OS image has been 
 - [Relay CI reference](https://github.com/vgs499p/lineageos-r5q-ci)
 - [Full Sailfish CI reference](https://github.com/sonpt98/sailfishos-r8q)
 
-## Current workflow
+## Device evidence and CI state
 
-`Frogger HADK probe` is manually triggered from GitHub Actions. It prepares a compressed build volume, syncs the pinned HADK and frogger sources, applies the Sailfish and frogger patches, attempts the stock kernel build, and uploads the build log plus `mer-kernel-check` results. A green workflow is required before calling the kernel build successful.
-
-The first probe deliberately does not build `hybris-boot`; it collects kernel evidence first. The live A069 by-name map is now committed in `device/frogger/partition-map.tsv`, and `scripts/patch-fixup-mountpoints.py` inserts it into `hybris-boot/fixup-mountpoints`. The next CI stage can build `hybris-boot`.
-
-## Device evidence
-
-The map was read from the connected A069 with:
-
-```bash
-adb shell ls -l /dev/block/by-name/
-```
-
-The phone was on slot `_b` and running Android 17 when collected. The GPT labels are hardware-level; the intended Android base for this port remains Android 16. No flash or wipe was performed.
-
-## CI budget and public state
-
-The relay design allows up to 360 minutes per stage. The probe creates no public releases. Any later relay state must be reviewed for proprietary vendor binaries before publication. Final Sailfish images are not published yet.
+The live A069 partition map is committed in `device/frogger/partition-map.tsv`; `scripts/patch-fixup-mountpoints.py` inserts it into `hybris-boot/fixup-mountpoints`. The relay design allows up to 360 minutes per stage and saves resumable state when a build times out. Public state and releases must be reviewed for proprietary vendor binaries before publication.
