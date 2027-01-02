@@ -99,6 +99,16 @@ def main() -> None:
         "mount failure diagnostics",
     )
 
+    # droid-hal packages init-debug from the unsubstituted source template.
+    # Do not let that optional debug helper override the real preinit unless
+    # debugging was explicitly requested with init_enter_debug.
+    text = replace_once(
+        text,
+        '    if [ -f "/target/init-debug" ]; then\n',
+        '    if [ -f "/target/init-debug" ] && [ -f "/target/init_enter_debug" ]; then\n',
+        "opt-in init-debug selection",
+    )
+
     path.write_text(text, encoding="utf-8")
     print(f"updated {path}")
 
