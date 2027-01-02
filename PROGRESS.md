@@ -1,6 +1,6 @@
 # Port progress
 
-Last updated: 2027-01-01 21:55 UTC
+Last updated: 2027-01-02 03:55 UTC
 
 ## Goal
 
@@ -52,18 +52,18 @@ Builds run only in GitHub Actions. The phone remains untouched: no flashing, wip
   - `sfe-frogger-5.2.0.23-frogger1.tar.bz2` (2.87 GiB, rootfs tarball)
 - Published the first flashable Sailfish image as release `sfos-frogger-image-53189754983`: the zip split into two `.part` files (1900 MiB + 1047 MiB) to stay under GitHub's 2 GiB per-asset limit, plus `sha256sums.txt`, `REASSEMBLE.txt` and the Stage 1 boot images.
 - Fixed the Stage 2 publish step (commit `9a4e6ab`): prefer the flashable zip over the duplicate rootfs tarball, split assets over 2 GiB into `.part` files, emit `sha256sums.txt`/`REASSEMBLE.txt`, ship `hybris-recovery.img`, resolve `GH_TOKEN` at step start and retry the release publish. Run `53189754983` had failed there with `HTTP 403: Resource not accessible by integration` from `POST /releases`, which left no `sfos-frogger-latest` release behind.
+- **A fully automated CI run built the image and published it**: run `53205347653` (commit `9a4e6ab`) went green end to end — sync, patches, package assembly, SDK setup, `build-frogger-image.sh` and the new publish step all succeeded about 2 h after dispatch. It created release **`sfos-frogger-latest`** with the split zip (1900 MiB + 1047 MiB), `sha256sums.txt`, `REASSEMBLE.txt` and the boot images (`hybris-boot`, `hybris-init_boot`, `hybris-recovery`, `vendor_boot`, `dtb`, `kernel`).
 
 ## In progress
 
-- Stage 2 run **`53205347653`** (commit `9a4e6ab`) is rebuilding the whole pipeline unattended on `main`, to confirm the fixed publish step produces `sfos-frogger-latest` end to end. Expected duration is roughly 2 hours.
+- Nothing is running. The port builds reproducibly in CI from `main`.
 
 ## Not finished yet
 
-- No CI run has yet produced `sfos-frogger-latest` on its own; the flashable image exists only as the manually published `sfos-frogger-image-53189754983` release.
-- The image has not been tested on the phone. Installing anything on the device requires a separate explicit approval.
+- The image has never been booted; flashing and first-boot bring-up of the phone are still untested. Installing anything on the device requires a separate explicit approval.
+- Release `sfos-frogger-image-53189754983` is the earlier manual-build snapshot; `sfos-frogger-latest` is the canonical, CI-produced release.
 
 ## Next steps
 
-1. Watch Stage 2 run `53205347653`; expect `sfos-frogger-latest` with the split zip and boot images when it publishes.
-2. Reassemble and verify the image before use: `cat *.zip??.part > image.zip` then `sha256sum -c sha256sums.txt`.
-3. Get the user's explicit approval before flashing anything onto the phone.
+1. Reassemble the image from `sfos-frogger-latest`: `cat *.zip??.part > image.zip`, then `sha256sum -c sha256sums.txt`.
+2. With explicit approval only: flash `hybris-recovery.img`, then install the reassembled zip, and iterate on first-boot issues (the usual suspects are partition mapping in `fixup-mountpoints`, ofono RIL config and droidmedia camera/audio).
