@@ -68,6 +68,11 @@ python3 "$GITHUB_WORKSPACE/port-repo/scripts/patch-fixup-mountpoints.py" \
   hybris/hybris-boot/fixup-mountpoints \
   "$GITHUB_WORKSPACE/port-repo/device/frogger/partition-map.tsv"
 
+echo "=== Make hybris init tolerate asynchronous UFS and Android kernel config ==="
+python3 "$GITHUB_WORKSPACE/port-repo/scripts/patch-hybris-init.py" \
+  hybris/hybris-boot/init-script
+cp hybris/hybris-boot/init-script /build/evidence/device/init-script
+
 echo "=== Align libhybris composer3 NDK dependency with this Android tree ==="
 comp3_ver=$(grep -RhoE 'android\.hardware\.graphics\.composer3-V[0-9]+-ndk' \
   hardware/interfaces/graphics/composer 2>/dev/null | sort -Vu | tail -1 || true)
